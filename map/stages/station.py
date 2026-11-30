@@ -41,9 +41,13 @@ def lot():
     sz1, sz2 = (STORE[1] - LZ) * B, (STORE[3] + 1 - LZ) * B
     inside_can = "min((gx-%d)*0.45,%d-gx,(gz-%d)*0.7,%d-gz)" % (cx1, cx2, cz1, cz2)
     store_d = "len(max(%d-gx,0,gx-%d),max(%d-gz,0,gz-%d))" % (sx1, sx2, sz1, sz2)
-    depth = ("(9+3.5*noise(gx/130,gz/130)+1.5*noise(gx/37,gz/37+7))*(1-smoothstep(-10,60,%s))"
-             "+13*exp(-%s/22)*(0.5+noise(gx/31,gz/31+3))"
-             "+1.6*step(0.62,noise(gx/40,gz/9+11))*smoothstep(60,20,%s)" % (inside_can, store_d, inside_can))
+    door_x = (1.5 - LX) * B
+    # no drift against the front of the store, and a trodden path from the forecourt to the door
+    front = "(1-smoothstep(%d,%d,gz))" % (sz2 - 30, sz2 + 4)
+    path_ = "(1-0.8*exp(-(gx-%g)*(gx-%g)/1800)*smoothstep(%d,%d,gz)*(1-smoothstep(%d,%d,gz)))" % (door_x, door_x, sz2 - 6, sz2 + 16, sz2 + 100, sz2 + 140)
+    depth = ("(9+3.5*noise(gx/130,gz/130)+1.5*noise(gx/37,gz/37+7))*(1-smoothstep(-10,60,%s))*%s"
+             "+13*exp(-%s/22)*(0.5+noise(gx/31,gz/31+3))*%s"
+             "+1.6*step(0.62,noise(gx/40,gz/9+11))*smoothstep(60,20,%s)" % (inside_can, path_, store_d, front, inside_can))
     step_x = 23 * B
     for ox in range(0, w, step_x):
         sw = min(step_x, w - ox)

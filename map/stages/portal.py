@@ -25,9 +25,9 @@ HALL_SEGS = [("hall_a", "hall_b", R / 6.0, 1.25)]
 
 M = dict(LAB_M)
 M.update({
-    "evoid": {"mix": [["chisel:energizedvoidstone:0", 3], ["chisel:energizedvoidstone:2", 2], ["chisel:voidstone:2", 1]], "scale": 3, "smooth": 3},
+    "evoid": "chisel:energizedvoidstone:0",
     "veil": {"mix": [["minecraft:stained_glass:10", 3], ["minecraft:stained_glass:2", 2], ["minecraft:stained_glass:11", 1]], "scale": 4, "smooth": 4},
-    "swirl": {"select": "if(len(x-168,y-168)<26,0,if(len(x-168,y-168)<64,1,2))", "of": ["chisel:antiblock:15", "chisel:antiblock:6", "chisel:antiblock:13"]},
+    "swirl": {"select": "if(len(x-168,y-168)<26,0,if(len(x-168,y-168)<64,1,2))", "of": ["chisel:antiblock:15", "chisel:antiblock:6", "minecraft:sea_lantern"]},
     "rune": "chisel:antiblock:6",
     "deck": "chisel:technical:13",
     "coil": "minecraft:concrete:1",
@@ -153,11 +153,12 @@ def ring():
     # restore the torus over the cradle cut, then the field
     ops.append({"type": "torus", "center": [cx, cy, cz], "axis": "z", "R": rc, "r": rt, "mat": "dsteel", "clip": [cx - 100, 0, cz - 30, cx + 100, 40, cz + 30]})
     ops.append({"type": "cylinder", "base": [cx, cy, cz - 8], "axis": "z", "r": rin + 0.5, "h": 16, "mat": "evoid"})
-    for (z0, zs) in ((cz - 12, cz - 14.5), (cz + 8, cz + 12)):
-        ops.append(expr([cx - rin, cy - rin, z0], [2 * rin, 2 * rin, 4], "len(x-%g,y-%g) < %g && noise(x/13,y/13,z/3) > 0.33" % (rin, rin, rin), "veil"))
-        ops.append(expr([cx - rin, cy - rin, zs], [2 * rin, 2 * rin, 2.5],
-                        "len(x-%g,y-%g) < %g && sin(3*atan2(y-%g,x-%g)+len(x-%g,y-%g)/11-5*noise(x/40,y/40)) > 0.8-0.9*exp(-len(x-%g,y-%g)/26)"
-                        % (rin, rin, rin - 2, rin, rin, rin, rin, rin, rin), "swirl"))
+    # the field: animated dark matter with a three-armed vortex cut through it, so the lanterns behind glare out of the arms
+    spiral = "sin(3*atan2(y-%g,x-%g)+len(x-%g,y-%g)/11-5*noise(x/40,y/40))" % (rin, rin, rin, rin)
+    edge = "(0.5-0.95*exp(-len(x-%g,y-%g)/30))" % (rin, rin)
+    for (z0, zs) in ((cz - 12, cz - 13.5), (cz + 8, cz + 12)):
+        ops.append(expr([cx - rin, cy - rin, z0], [2 * rin, 2 * rin, 4], "len(x-%g,y-%g) < %g && %s < %s" % (rin, rin, rin, spiral, edge), "evoid"))
+        ops.append(expr([cx - rin, cy - rin, zs], [2 * rin, 2 * rin, 1.5], "len(x-%g,y-%g) < %g && abs(%s-%s) < 0.1-0.05*smoothstep(40,70,len(x-%g,y-%g))" % (rin, rin, rin - 2, spiral, edge, rin, rin), "swirl"))
     detail([ox, oy, oz], ops, materials=M, name="ring")
     # light: lanterns inside the field, well inside the rim
     lan = []

@@ -307,7 +307,7 @@ def squeeze():
             bb = z.b(x + ax * 1.7, y + 0.3 - k * 0.14, zz + az * 1.7)
             z.add({"type": "line", "op": "cut", "from": a, "to": bb, "r": 0.8})
     trail(z, [(-10.2, -5.6), (-8.0, -3.1), (-5.9, -0.9)], 31)
-    z.wexpr([-8.5, 55.2, -3.5], [-5.5, 57.6, -0.5], "noise(X/3,Y/3,Z/3) > 0.7", "blood_dry", op="paint")
+    z.wexpr([-8.0, 55.0, -3.0], [-6.0, 55.7, -1.0], "noise(X/3,Y/3,Z/3) > 0.66", "blood_dry", op="paint")
     z.build("squeeze")
 
 

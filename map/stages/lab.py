@@ -283,6 +283,46 @@ def lobby():
     for k in range(3):
         ops.append({"type": "line", "op": "cut", "from": [cxm - 20 + k * 3, 0, 44], "to": [cxm - 8 + k * 3, 0, 72], "r": 0.8})
     ops.append(expr([0, 0, 0], [w, 5, d], "y < 3.4*noise(x/11,z/11)*smoothstep(%d,%d,z)-1 && noise(x/4,z/4) > 0.45" % (d // 3, d), "frost", op="keep"))
+    # reception counter under the emblem, with a glass screen and dead monitors
+    rc = [box([0, 0, 0], [14, 16, 100], "dsteel"), box([-1, 16, -1], [17, 2, 102], "quartz"), box([14, 3, 4], [0.8, 10, 92], "panel"), box([12, 18, 10], [1.5, 22, 80], "glass"),
+          box([12, 18, 8], [2, 24, 2], "plate"), box([12, 18, 90], [2, 24, 2], "plate"), box([2, 18, 20], [8, 9, 12], "black"), box([2, 18, 60], [8, 9, 12], "black"),
+          box([10, 19.5, 21], [0.6, 6, 10], "static"), box([4, 18, 40], [6, 1, 10], "black"), cyl([8, 18, 84], 1.5, 3, "white")]
+    ops.append(group(rc, move=[34, 0, 70]))
+    ops.append(group(chair, move=[22, 0, 110], rotate=[0, 90, 0]))
+    # a model of the gate under glass, the way visitors were shown it
+    case = [box([0, 0, 0], [26, 14, 26], "dsteel"), box([-1, 14, -1], [28, 1.5, 28], "plate"), box([0, 15.5, 0], [26, 24, 26], "glass", hollow=1),
+            {"type": "torus", "center": [13, 27, 13], "axis": "z", "R": 8, "r": 1.6, "mat": "dsteel"}, {"type": "cylinder", "base": [13, 27, 12.5], "axis": "z", "r": 6.4, "h": 1, "mat": "cyan"},
+            box([3, 15.5, 9], [20, 4, 8], "plate"), box([4, 4, 26], [18, 6, 0.6], "black"), text("GATE", [5.5, 4.5, 26.4], "led_y", pixel=1, depth=0.6)]
+    for (ex, ez) in ((4, 4), (22, 4), (4, 22), (22, 22)):
+        case += [cyl([ex, 15.5, ez], 0.9, 12, "plate"), sphere([ex, 28.5, ez], 1.3, "cyan")]
+    ops.append(group(case, move=[86, 0, 84], rotate=[0, 90, 0], pivot=[13, 0, 13]))
+    # waiting seats along the north wall, one row torn loose
+    for i in range(5):
+        seat = [box([0, 7, 0], [11, 2, 11], "lblue"), box([0, 9, 9], [11, 11, 2], "lblue"), box([4.5, 0, 4], [2, 7, 2], "steel")]
+        ops.append(group(seat, move=[196 + i * 13, 0, 5]))
+    ops.append(box([196, 5, 9], [65, 2, 2], "steel"))
+    ops.append(group([box([0, 7, 0], [11, 2, 11], "lblue"), box([0, 9, 9], [11, 11, 2], "lblue"), box([13, 7, 0], [11, 2, 11], "lblue"), box([13, 9, 9], [11, 11, 2], "lblue"), box([0, 5, 4], [24, 2, 2], "steel")],
+                     move=[214, 6, 40], rotate=[80, 25, 0], pivot=[0, 0, 0]))
+    # way-finding sign hung at the corridor mouth, emblem set in the floor
+    ops += [box([cxm - 44, 58, d - 22], [88, 12, 2], "black"), line([cxm - 30.5, 70, d - 21], [cxm - 30.5, 78, d - 21], 0.8, "steel"), line([cxm + 30.5, 70, d - 21], [cxm + 30.5, 78, d - 21], 0.8, "steel"),
+            text("< LABS", [cxm - 40, 61.5, d - 22.6], "led_y", pixel=1, depth=0.6, mirror="x"), text("GATE", [cxm - 8, 61.5, d - 22.6], "led_r", pixel=1, depth=0.6, mirror="x"),
+            text("CREW >", [cxm + 18, 61.5, d - 22.6], "led_y", pixel=1, depth=0.6, mirror="x")]
+    ops += [{"type": "cylinder", "base": [cxm, 0, 100], "axis": "y", "r": 30, "h": 0.6, "hollow": 3, "mat": "cyan"}, {"type": "cylinder", "base": [cxm, 0, 100], "axis": "y", "r": 21, "h": 0.6, "hollow": 1.5, "mat": "dsteel"}]
+    for a in range(0, 180, 45):
+        ops.append(line([cxm - 20 * math.cos(math.radians(a)), 0.3, 100 - 20 * math.sin(math.radians(a))], [cxm + 20 * math.cos(math.radians(a)), 0.3, 100 + 20 * math.sin(math.radians(a))], 0.75, "dsteel"))
+    # a stretcher on its side by the airlock door, a dead plant, cables down from the ceiling, shot marks on the east wall
+    st = [box([0, 9, 0], [40, 1.5, 14], "white"), box([0, 7, 0], [40, 2, 14], "steel", hollow=1, open="y"), box([4, 10.5, 2], [10, 1.5, 10], "lblue"), box([18, 9.6, -0.5], [2, 1.5, 15], "brown")]
+    for (wx, wz) in ((2, 1), (36, 1), (2, 11), (36, 11)):
+        st += [box([wx, 1.5, wz], [1.5, 6, 1.5], "steel"), cyl([wx + 0.7, 1.5, wz - 0.5], 1.5, 2.5, "black", axis="z")]
+    ops.append(group(st, move=[cxm + 30, 7, 30], rotate=[84, 20, 0], pivot=[0, 0, 0]))
+    ops += [cyl([w - 60, 0, 12], 6, 10, "quartz"), cyl([w - 60, 9, 12], 5, 1.5, "brown")]
+    for i in range(7):
+        a = i * 0.9
+        ops.append(line([w - 60, 10, 12], [w - 60 + 10 * math.cos(a), 26 + (i % 3) * 5, 12 + 8 * math.sin(a)], 0.9, "brown", r2=0.5))
+    for (hx, hz, n) in ((cxm - 40, 60, 34), (cxm + 52, 150, 22), (60, 190, 40)):
+        ops.append(path([[hx + 0.5, 80, hz + 0.5], [hx + 3.5, 80 - n * 0.6, hz + 2.5], [hx - 1.5, 80 - n, hz + 4.5]], r=0.8, mat="rubber", smooth=True))
+    for _ in range(26):
+        ops.append(box([w - 1.2, rng.uniform(18, 50), rng.uniform(150, 228)], [1.2, 1.4, 1.4], "black"))
     room_detail(name, ops)
     # the gouges go into the floor blocks
     detail([x1, Y - 1, z1], [{"type": "line", "op": "cut", "from": [cxm - 20 + k * 3 + 0.5, 15.5, 44.5], "to": [cxm - 8 + k * 3 + 0.5, 15.5, 72.5], "r": 0.8} for k in range(3)],

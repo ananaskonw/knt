@@ -2,6 +2,8 @@
 
 Run: python3 road.py
 """
+import math
+
 import terrain
 from common import G, ROAD_HALF, TERRAIN, Vox, clear, detail, fbm, fill, rnd
 
@@ -97,7 +99,37 @@ def slush():
     print("  slush done")
 
 
+def cracks():
+    """Cracks, patches and iced potholes in the asphalt of the near stretch. Edits the top of the road blocks."""
+    import random
+    from common import SEED
+    rng = random.Random(SEED + 22)
+    w = (2 * ROAD_HALF + 1) * 16
+    for x0 in range(-NEAR, NEAR, SEG):
+        ops = []
+        ln = SEG * 16
+        for _ in range(7):          # wandering cracks, mostly along the lanes
+            px, pz = rng.uniform(0, ln), rng.uniform(8, w - 8)
+            pts = [[px, 15.5, pz]]
+            ang = rng.choice((0.0, 0.0, 3.14, 1.57)) + rng.uniform(-0.4, 0.4)
+            for _k in range(rng.randint(3, 7)):
+                ang += rng.uniform(-0.5, 0.5)
+                px, pz = px + 14 * math.cos(ang), pz + 14 * math.sin(ang)
+                pts.append([max(0, min(ln, px)), 15.5, max(2, min(w - 2, pz))])
+            ops.append({"type": "path", "op": "paint", "points": pts, "r": 0.75, "mat": "minecraft:concrete:15", "clip": [-400, 15, -400, 400, 16, 400]})
+        for _ in range(2):          # repair patches of darker, newer asphalt
+            ax, az = rng.uniform(0, ln - 40), rng.uniform(10, w - 40)
+            ops.append({"type": "box", "op": "paint", "at": [ax, 15, az], "size": [rng.randint(18, 44), 1, rng.randint(10, 26)], "mat": "minecraft:concrete:15", "only": "chisel:basalt:7"})
+        if rng.random() < 0.6:      # a pothole with ice in it
+            hx, hz = rng.uniform(20, ln - 20), rng.choice((60, 150)) + rng.uniform(-10, 10)
+            ops.append({"type": "expr", "op": "cut", "at": [hx - 12, 12, hz - 12], "size": [24, 4, 24], "inside": "len(x-12,z-12) < 7+4*noise(x/4,z/4) && y > 0.25*len(x-12,z-12)-1"})
+            ops.append({"type": "expr", "op": "keep", "at": [hx - 12, 12, hz - 12], "size": [24, 3, 24], "inside": "len(x-12,z-12) < 9 && y < 2.2", "mat": "minecraft:ice"})
+        detail([x0, G - 1, -ROAD_HALF], ops, edit=True, name="cracks %d" % x0, quiet=True)
+    print("  cracks done")
+
+
 if __name__ == "__main__":
-    base()
-    overlay()
-    slush()
+    import sys
+    parts = {"base": base, "overlay": overlay, "slush": slush, "cracks": cracks}
+    for n in (sys.argv[1:] or list(parts)):
+        parts[n]()
