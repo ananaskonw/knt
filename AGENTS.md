@@ -1,4 +1,4 @@
-# MCP Bridge 1.1.0: guide for agents
+# MCP Bridge 1.2.0: guide for agents
 
 MCP Bridge is a Minecraft 1.12.2 (Forge) mod that runs an MCP server inside the game. An AI agent connected to it can build, inspect, take screenshots, direct Blockbuster scenes and record video with Minema.
 
@@ -39,10 +39,14 @@ Limits from the config: 500,000 blocks per build call, 120 seconds per tool call
 - Every building tool can be reverted with `undo` (last 50 operations). `remove_entities` and commands cannot.
 - Look at your work. Use `screenshot` after building or staging something.
 - Tools only exist when their mod is installed. A tool marked "client" needs the game client, so it is missing on a dedicated server.
+- Wherever a tool takes a block position `[x,y,z]` (`from`, `to`, `origin`, `center`, `pos`, ...) it also accepts a string: `player` or `@Name` (where that player stands), `look` or `look@Name` (the block they look at, up to 128 blocks away), `spawn`, or `~ ~1 ~-3` relative to the first player. Tools that take separate `x` `y` `z` numbers do not.
+- Use `batch` to send several calls in one request. A call with a misspelled argument still runs, and the result ends with a note naming the ignored argument and the accepted ones.
+- Read-only tools carry `readOnlyHint` in `tools/list`, so a client can run them without asking.
+- To talk with players, poll `get_events` (or wait on it) and answer with `message`.
 
 ### Tools
 
-With every supported mod installed there are 46 tools.
+With every supported mod installed there are 70 tools. `find_tools` searches them from inside a session.
 
 **World and building (always available)**
 
@@ -62,6 +66,33 @@ With every supported mod installed there are 46 tools.
 | `get_entities`, `remove_entities` | `center`, `radius`, `type`, `limit` | `remove_entities` needs `type` (`*` for all non-players). |
 | `wait` | `ticks` or `seconds` | Max 300 seconds. |
 | `undo` | `steps` | `steps: 0` lists the history. |
+
+**Players, entities, world queries and agent helpers (always available, added in 1.2.0)**
+
+| Tool | Main arguments | Notes |
+|---|---|---|
+| `batch` | `steps[{tool,args}]`, `stop_on_error` | Runs up to 100 tool calls in one request and returns every result, images included. |
+| `find_tools` | `query` or `name` | Searches the tool list; `name` returns one tool's full description and schema. |
+| `get_events` | `after`, `types[]`, `wait_seconds`, `limit` | Chat, join, leave, death, respawn, dimension change, blocks players placed or broke. Pass `last_id` back as `after`. `wait_seconds` (max 300) blocks until something happens. |
+| `message` | `text`, `player`, `kind`, `color` | Chat line, title, subtitle or actionbar. Default: all players. |
+| `get_player` | `player`, `inventory` | Health, food, xp, effects, held item, inventory, look target. |
+| `set_player` | `player`, `gamemode`, `health`, `food`, `xp_level`, `fly`, `effects[]`, `clear_effects`, `selected_slot`, `spawn_point` | Only the given fields change. |
+| `give_item` | `player`, `item` or `items[]`, `clear` | Item is an id string or `{id,count,meta,nbt,slot}`. Slot: 0-35, mainhand, offhand, head, chest, legs, feet. |
+| `teleport` | `target`, `to`, `look_at`, `yaw`, `pitch`, `dimension` | Player name or entity uuid. Works across dimensions. |
+| `spawn_entity` | `id`, `pos`, `nbt`, `name`, `no_ai`, `yaw`, `count` | Returns uuids. |
+| `get_entity`, `set_entity_nbt` | `uuid`, `snbt` | Entity details with NBT; merge NBT like `/entitydata`. Not undoable. |
+| `inspect_pos` | `pos` | Block, actual state, NBT, biome, light, sky, surface height. |
+| `locate_blocks` | `blocks[]`, `from` `to` or `center` `radius`, `limit` | Positions of matching blocks, nearest to the box centre first. Max 4,000,000 scanned blocks. |
+| `count_blocks` | `from` `to` or `center` `radius`, `states`, `include_air` | Block histogram of an area. |
+| `replace_blocks` | `from`, `to`, `map{from:to}` | Several replacements in one pass. Undoable. |
+| `raycast` | `from`, `to` or `yaw` `pitch`, `max_distance`, `liquids` | First block hit, face, distance and `place_pos`. Defaults to the first player's view. |
+| `get_container`, `set_container` | `pos`, `items[]`, `clear` | Chests and any other inventory block, vanilla or modded. `set_container` is undoable. |
+| `set_world` | `time`, `weather`, `gamerules{}`, `difficulty`, `spawn` | Returns the resulting settings. |
+| `search_registry` | `kind`, `query`, `limit` | Ids of items, blocks, entities, biomes, potions, enchantments, sounds, particles, dimensions. |
+| `list_commands`, `list_mods` | `query` | Commands with usage text; loaded mods with versions. |
+| `list_files`, `read_file` | `path`, `grep`, `tail_lines`, `head_lines`, `offset` | Read only, limited to `config`, `logs`, `crash-reports`, `screenshots`, `mods`, `resourcepacks` and `world` (the open save). NBT files are decoded to SNBT. The bridge's own config is hidden. |
+
+In block matchers (`locate_blocks`, `replace_blocks` keys) `minecraft:stone` matches every variant, `minecraft:stone:1` or `[variant=...]` one exact state, and `*ore*` is a glob on the block id.
 
 **Detailed building (always available)**
 
@@ -239,7 +270,7 @@ Other limits:
 ./gradlew build
 ```
 
-The result is `build/libs/mcpbridge-1.1.0.jar`, which goes into the `mods` folder. `-dev.jar` is the deobfuscated build and `-sources.jar` holds the sources.
+The result is `build/libs/mcpbridge-1.2.0.jar`, which goes into the `mods` folder. `-dev.jar` is the deobfuscated build and `-sources.jar` holds the sources.
 
 - The build is the CleanroomMC ForgeDevEnv template (RetroFuturaGradle 2.0.3, Gradle 9.7.0 wrapper).
 - Gradle needs a current JDK to run. It was built here on JDK 25.
@@ -271,6 +302,9 @@ Minema is used through reflection only and is not a dependency. Aperture is on t
 | `McpServer`, `ToolRegistry` | HTTP and JSON-RPC, tool table, dispatch to the server thread. |
 | `Ctx`, `J`, `BlockSpec`, `Voxels`, `UndoLog`, `CapturingSender` | Shared helpers. |
 | `CoreTools`, `ShapeTools`, `StructureTools`, `WorldTools` | World and building tools. |
+| `PlayerTools`, `EntityTools`, `QueryTools` | Players and inventories, single entities, world queries, containers, world settings. |
+| `AgentTools`, `EventLog` | `batch`, `find_tools`, game events, registry/command/mod lookups, read-only file access. |
+| `Pos`, `Util` | Position words (`player`, `look`, `~ ~1 ~`), item and block-matcher parsing. |
 | `DetailTools`, `DetailLT`, `DetailCB`, `DetailHelp`, `detail/` | Parametric detail building engine. |
 | `ChiselTools`, `CBAddon`, `LittleTilesTools` | Raw Chisels and Bits and LittleTiles tools. |
 | `BbSceneTools`, `BbRecordTools` | Blockbuster scenes and recordings. |
@@ -287,10 +321,13 @@ Minema is used through reflection only and is not a dependency. Aperture is on t
 - A class that references an optional mod is only registered behind `Loader.isModLoaded(...)` in `McpBridge`. Never reference such a class from an always-loaded class.
 - Client-only code belongs in `client/` and is only touched when `FMLCommonHandler.instance().getSide().isClient()`. The mod must load on a dedicated server.
 - Java 8 only.
+- Tools that never change the game are listed with `r.readOnly(...)`; they are advertised with `readOnlyHint` so clients can auto-approve them.
+- Positions go through `J.vec3` (block) or `Util.dvec` (decimal), which also accept the position words. Do not read `[x,y,z]` by hand.
+- `ToolRegistry.call` appends a note when a call passes arguments that are not in the schema, so keep every accepted argument in the schema.
 
-### State of the 1.2.0 work
+### State of the Blockbuster and Aperture work
 
-The goal of 1.2.0 was full Blockbuster and Aperture access. It was stopped early. The jar is functionally 1.1.0.
+This work (originally planned as 1.2.0) aimed at full Blockbuster and Aperture access. It was stopped early; the Blockbuster tools are unchanged since 1.1.0. Version 1.2.0 instead added the agent convenience tools listed in Part 1.
 
 Done:
 

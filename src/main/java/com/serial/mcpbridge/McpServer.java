@@ -43,7 +43,13 @@ public final class McpServer {
             + "find_blocks looks up block ids, detail_read inspects existing detail work. chisel_build (16 bits per block) and littletiles_build "
             + "(grid 1..32 per block, supports colors) remain for raw boxes and pixel layers. Every building tool can be reverted with undo. "
             + "Use shape for spheres/domes/cylinders/cones/torus, structure_save/structure_place/copy_region to reuse builds. " + "ALWAYS verify your work visually: screenshot from any camera position (look_at a point, or orbit around it) and look at the images. " + "Weather, time, effects, mobs, teleport: run_command. Blockbuster scenes and actor recordings: bb_* tools. "
-            + "Check results with get_blocks before building on top of something.";
+            + "Check results with get_blocks before building on top of something. "
+            + "Convenience: every [x,y,z] block position also accepts a string - 'player' / '@Name' (where a player stands), 'look' / 'look@Name' (block they look at), "
+            + "'spawn', or '~ ~1 ~-3' relative to the first player. batch runs many tool calls in one request; find_tools searches this tool list. "
+            + "get_events (optionally waiting) returns chat, joins, deaths and blocks players placed or broke, so players can talk to you and point at things; answer with message. "
+            + "Players and inventory: get_player, set_player, give_item, teleport. Entities: spawn_entity, get_entity, set_entity_nbt. "
+            + "World: inspect_pos, locate_blocks, count_blocks, replace_blocks, raycast, get_container, set_container, set_world. "
+            + "Discovery: search_registry (items, entities, biomes, ...), list_commands, list_mods, list_files / read_file (logs, config, world data).";
 
     private final ToolRegistry reg;
     private HttpServer http;
@@ -238,6 +244,11 @@ public final class McpServer {
             o.addProperty("name", t.name);
             o.addProperty("description", t.description);
             o.add("inputSchema", t.schema);
+            if (reg.readOnly.contains(t.name)) {
+                JsonObject an = new JsonObject();
+                an.addProperty("readOnlyHint", true);
+                o.add("annotations", an);
+            }
             arr.add(o);
         }
         JsonObject r = new JsonObject();
@@ -246,32 +257,9 @@ public final class McpServer {
     }
 
     private JsonObject callTool(JsonObject params) {
-        String name = J.s(params, "name", "");
-        JsonObject args = J.obj(params, "arguments");
-        final JsonObject a = args == null ? new JsonObject() : args;
-        ToolRegistry.Tool t = reg.tools.get(name);
-        if (t == null) return textResult("Unknown tool: " + name, true);
-        long start = System.currentTimeMillis();
-        try {
-            JsonElement out = t.mainThread ? onMainThread(() -> t.handler.call(a)) : t.handler.call(a);
-            if (out != null && out.isJsonObject() && out.getAsJsonObject().has("__mcp_content")) {
-                JsonObject r = new JsonObject();
-                r.add("content", out.getAsJsonObject().get("__mcp_content"));
-                McpBridge.LOG.info("MCP tool {} done in {} ms", name, System.currentTimeMillis() - start);
-                return r;
-            }
-            String text = out == null ? "ok" : (out.isJsonPrimitive() ? out.getAsString() : J.G.toJson(out));
-            McpBridge.LOG.info("MCP tool {} done in {} ms", name, System.currentTimeMillis() - start);
-            return textResult(text, false);
-        } catch (Throwable e) {
-            Throwable c = e;
-            while ((c instanceof ExecutionException || c.getClass() == RuntimeException.class) && c.getCause() != null) c = c.getCause();
-            McpBridge.LOG.warn("MCP tool {} failed: {}", name, c.toString());
-            String msg = c instanceof IllegalArgumentException || c instanceof IllegalStateException
-                    ? c.getMessage() : c.toString();
-            return textResult("Error: " + msg, true);
-        }
+        return reg.call(J.s(params, "name", ""), J.obj(params, "arguments"));
     }
+
 
     static JsonElement onMainThread(Callable<JsonElement> c) throws Exception {
         MinecraftServer s = Ctx.srv();
@@ -280,17 +268,6 @@ public final class McpServer {
         return f.get(McpBridge.timeoutSec, TimeUnit.SECONDS);
     }
 
-    private static JsonObject textResult(String text, boolean isError) {
-        JsonObject r = new JsonObject();
-        JsonArray content = new JsonArray();
-        JsonObject c = new JsonObject();
-        c.addProperty("type", "text");
-        c.addProperty("text", text);
-        content.add(c);
-        r.add("content", content);
-        if (isError) r.add("isError", new JsonPrimitive(true));
-        return r;
-    }
 
     private static JsonObject err(JsonElement id, int code, String message) {
         JsonObject r = new JsonObject();

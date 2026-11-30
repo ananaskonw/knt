@@ -52,6 +52,7 @@ public class McpBridge {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new EventLog());
         if (e.getSide().isClient()) { com.serial.mcpbridge.client.ClientCapture.init(); com.serial.mcpbridge.client.AutoLoad.init(); }
     }
 
@@ -63,6 +64,12 @@ public class McpBridge {
         safe("Detail building", () -> DetailTools.register(reg));
         safe("Structures", () -> StructureTools.register(reg));
         WorldTools.register(reg);
+        PlayerTools.register(reg);
+        EntityTools.register(reg);
+        QueryTools.register(reg);
+        AgentTools.register(reg);
+        reg.readOnly("status", "get_blocks", "heightmap", "get_block_nbt", "get_entities", "wait", "find_blocks", "detail_help", "detail_read", "chisel_read",
+                "structure_list", "bb_record_info", "bb_scene_list", "bb_scene_get", "minema_status", "film_cam_status", "client_info");
         if (FMLCommonHandler.instance().getSide().isClient()) safe("Screenshots", () -> ScreenshotTools.register(reg));
         if (FMLCommonHandler.instance().getSide().isClient() && Loader.isModLoaded("minema")) safe("Minema", () -> { try { MinemaTools.register(reg); } catch (Exception ex) { throw new RuntimeException(ex); } });
         if (Loader.isModLoaded("chiselsandbits")) safe("Chisels & Bits", () -> ChiselTools.register(reg));
@@ -85,6 +92,7 @@ public class McpBridge {
             http = null;
         }
         UndoLog.clear();
+        EventLog.clear();
     }
 
     private static void safe(String name, Runnable r) {

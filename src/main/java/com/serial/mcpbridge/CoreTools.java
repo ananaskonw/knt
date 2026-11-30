@@ -29,7 +29,7 @@ public final class CoreTools {
     private CoreTools() {}
 
     static final String DIM = "'dimension':{'type':'integer','description':'Dimension id: 0 overworld, -1 nether, 1 end. Default: dimension of the first online player.'}";
-    static final String VEC = "{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3,'description':'[x,y,z]'}";
+    static final String VEC = "{'description':'[x,y,z], or a string: player, @Name, look, look@Name, spawn, or ~ ~1 ~ (relative to the first player)','anyOf':[{'type':'array','items':{'type':'integer'},'minItems':3,'maxItems':3},{'type':'string'}]}";
     static final String VOX = "{'type':'object','description':'Voxel art. palette maps ONE character to a block id. layers[y][z] is a string, char index = x. Bottom layer first. Space and . mean skip (keep existing) unless defined in palette.','properties':{'palette':{'type':'object','additionalProperties':{'type':'string'}},'layers':{'type':'array','items':{'type':'array','items':{'type':'string'}}}},'required':['palette','layers']}";
 
     public static void register(ToolRegistry r) {

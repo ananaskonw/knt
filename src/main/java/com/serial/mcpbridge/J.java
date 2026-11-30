@@ -62,6 +62,7 @@ final class J {
     /** Accepts [x,y,z] or {"x":..,"y":..,"z":..}. */
     static int[] vec3(JsonElement e, String what) {
         if (e == null || e.isJsonNull()) throw new IllegalArgumentException("Missing " + what);
+        if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) return Pos.parse(e.getAsString(), what);
         if (e.isJsonArray()) {
             JsonArray a = e.getAsJsonArray();
             if (a.size() != 3) throw new IllegalArgumentException(what + " must be [x,y,z]");
