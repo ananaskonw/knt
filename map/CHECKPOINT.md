@@ -35,6 +35,8 @@ Set for a Minecraft series, deep winter everywhere:
   `game.py` therefore gives Java 2560M when the machine has less than 12 GB (`MC_HEAP` overrides it). The process
   still grows with every new camera position, because software OpenGL keeps the chunk meshes in it: check
   `ps -o rss= -C java` now and then and restart the game (`game.py stop`, `game.py start --wait`) above 5.5 GB.
+  A fresh game starts near 2.8 GB. For work underground `film_client_settings` with `render_distance` 4 keeps the
+  growth small; set it back to 8 for pictures outdoors.
 - Tool output above about 2000 tokens is summarised, so print little and read files in small ranges.
 - Screenshots: `common.shot(name, camera, look_at)` writes to `/tmp/shots` (set `SHOTS` to change).
   `film_client_settings` changes render distance, gamma and fog for a shot.
@@ -55,14 +57,16 @@ Set for a Minecraft series, deep winter everywhere:
 | Service yard | floor x=-95..-77, z=93..118, west of the mall; retaining wall one block outside it |
 | Loading dock | platform x=-79..-77, z=102..118 on the mall's west wall; door 1 at z=105..107, door 2 at z=112..114 |
 | Receiving bay | x=-75..-68, z=104..108, floor at y=101, behind door 1 |
+| Freight lift | shaft inside x=-66..-63, z=104..108, y=48..108; top landing in the bay's back wall (feet y=101), car at the bottom landing B3 (feet y=52) |
+| Freight tunnel | inside x=-61..5, z=104..108, feet level y=52; head wall with the shutter at x=6, then open rock to the west end of the gate hall's balcony |
 | Laboratory | under the parking and the mall, feet level y=52, gate hall floor y=44 |
 | Generated landscape | x=-232..232, z=-192..232, hills ring up to y=121 |
 
 ## Stages
 
 Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `trees`, `undergrowth`, `station`, `store`,
-`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`, `yard`. Most scripts take part names
-as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`, `yard.py cut`) must be followed
+`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`, `yard`, `lift`. Most scripts take part names
+as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`, `yard.py cut`, `lift.py carve`) must be followed
 by the stages that dress the same space.
 
 | Script | State | Notes |
@@ -85,7 +89,8 @@ by the stages that dress the same space.
 | `vehicles.py` | library | Bit models used by other stages: city bus, ambulance, stretcher, news van, taxi, snow plough. Run it alone to render previews of them without touching the world. |
 | `parking_extra.py` | built | Run after `parking.py`. 16 kerbed islands at the row ends with row signs (A1..D4), shrubs, bins and bare trees; 26 more parked cars, thick near the mall; the evacuation that stopped: bus 7 at its stop with luggage, ambulance with stretcher, body bags and a wheelchair by the tent, news van with dish and fallen camera, taxi, snow plough and its pile in the south-west corner; the 20 block Christmas tree at x=-38, z=90 (glowstone inside); dropped luggage, bags, cones, papers. |
 | `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Part `roofworks`: a glazed ridge over each wing (z=104..108, partly under snow, some panes fallen in), three air handling units, a duct, vents, the stair hut with a dish, the red and white mast at x=66, z=121. Part `sides`: fire doors, louvres and downpipes on the east and back walls, a caged ladder to the roof and the flaking EVERYTHING UNDER ONE ROOF on the east wall. Only the lobby and the receiving bay can be entered. |
-| `yard.py` | built | Run after `mall.py`. The service yard: 18 scatter items of the forest taken out, the slope dug away (`cut`), a retaining wall 2 to 8 blocks high with ribs, a fence and frozen seeps (`walls`), the loading dock with platform, canopy, door 1 open and door 2 shut (`dock`), the receiving bay with BOREAS crates and the freight lift B3 that something grew out of (`bay`), the BOREAL trailer at door 2 and a grey box truck stopped short of the barrier (`trucks`), skips, pallets, gas cage, grit bin (`props`), barrier, guard's booth and sign (`gate`), the truck's ruts and two lines of footprints (`tracks`). `cut` empties the court, so run the other parts after it. |
+| `yard.py` | built | Run after `mall.py`. The service yard: 18 scatter items of the forest taken out, the slope dug away (`cut`), a retaining wall 2 to 8 blocks high with ribs, a fence and frozen seeps (`walls`), the loading dock with platform, canopy, door 1 open and door 2 shut (`dock`), the receiving bay with BOREAS crates and the door of freight lift B3, forced apart wide enough to squeeze through (`bay`; the doorway behind it is left open for `lift.py`), the BOREAL trailer at door 2 and a grey box truck stopped short of the barrier (`trucks`), skips, pallets, gas cage, grit bin (`props`), barrier, guard's booth and sign (`gate`), the truck's ruts and two lines of footprints (`tracks`). `cut` empties the court, so run the other parts after it. |
+| `lift.py` | built | Run after `yard.py` and `portal.py`. The freight lift behind the bay door and its tunnel to the gate hall. `carve`: the concrete shaft, the tunnel shell, the head wall at x=6 and the rock cut back from there to the balcony (bit carved like the hall, strata painted). `shaft`: guide rails, brackets, sheave, ropes, the counterweight up at the top door, sealed landings B1 and B2 in the east wall, the car at B3 with its roof hatch open over a pile of crates, crystal clusters (two lit by a lantern in the wall behind them), rime, icicles; a real ladder at x=-66, z=107 from the top sill (y=100) down to the car roof (y=56); two end rods as the car light. `tunnel`: rail with buffer stops, ribs, cable tray, pipes, eight ceiling lights (four dead), the lift lobby, a battery tug with two wagons, a plant room door, bulkhead 2 half open at x=-27, a body in a yellow suit, the breach in the north wall at x=-15..-13, frost that thickens towards the hall. `mouth`: the jammed shutter and the sign on the hall side. `carve` empties all of it, so run the other parts after it; `yard.py bay` rebuilds the bay side of the top door, so run `shaft` after that. |
 
 ## Places underground
 
@@ -102,6 +107,10 @@ by the stages that dress the same space.
 | Rooms east: control, crew, cryo plant | x=26..36, z=56..95 |
 | Portal hall, balcony | 22, 52, 105 |
 | Ring centre | 22.5, 53.5, 124.5, hall floor y=44 |
+| Freight lift, top landing in the receiving bay | -67, 101, 106 |
+| Freight lift, car at B3 | -65, 52, 106 |
+| Freight tunnel: lift lobby, bulkhead 2, breach | -58 / -27 / -14, 52, 106 |
+| Tunnel mouth on the balcony | 9, 52, 107 |
 
 ## Things to know
 
@@ -133,6 +142,14 @@ by the stages that dress the same space.
 - Chisel generates marble and limestone in the stone of new chunks; the pale patches in cave walls are that.
 - Particles at the ring come from three repeating command blocks at 21..23, 40, 119, powered by redstone blocks at
   z=118. Remove those to stop the effect.
+- `rotate` on a group turns it about its own origin, then `move` places it: `[90, 0, 0]` lays +y over to +z (south),
+  `[-90, 0, 0]` to north, `[0, 0, 90]` to west, `[0, 0, -90]` to east. That is how clusters grow out of walls
+  (`lift.growth`). Text read from the east is `facing="x"` with `mirror="z"`.
+- A real block (ladder, end rod, lantern) cannot share its block with bits: keep models out of those blocks and
+  set the real blocks after the model, as `lift.shaft` does. A `yard.crystals` cluster glows when the wall block
+  behind it is a sea lantern.
+- `raycast` sees bit models. A walking route can be tested with rays at foot, hip and head height; the way down the
+  lift was checked like that (door gap, sill, ladder, car roof, hatch, crates, east gate, tunnel, bulkhead, shutter).
 - Never leave `/weather rain` on while building: in this biome snow layers settle on every bare top surface
   within minutes. After a snowy screenshot, clear the weather and remove the new layers from the road and the
   station lot with `replace_blocks` (`minecraft:snow_layer` to air at y=100), and re-run `parking.py`.
@@ -147,8 +164,9 @@ Ordered by how much it would show on camera.
 3. Done: wet lab and crew room looked at closely, nothing to repair. The fridge across the crew room door is
    meant: they shut themselves in.
 4. Done: the mall has its loading dock in a service yard on the west side (`yard.py`), roof works and dressed
-   east and back walls. Still open there: the freight lift B3 is only a door (a shaft down to the laboratory would
-   join the two sets), and the shell is empty behind the shop windows.
+   east and back walls, and the freight lift is real (`lift.py`): shaft, car and a tunnel to the gate hall, so the
+   mall and the laboratory are one set that can be walked from the dock to the ring. Still open there: the shell is
+   empty behind the shop windows, and landings B1 and B2 are only doors in the shaft wall.
 5. Done: cracks and patches in the road asphalt. More variety in the wind crust is still possible.
 6. Done: bare birches and oaks from bits (`trees.py`), also on the parking islands.
 7. Animation: one take exists, `map/film/yard_take.py`. It writes a camera path (16 seconds, from the lot over the
@@ -175,6 +193,7 @@ Ordered by how much it would show on camera.
 - `chisel:technicalnew`: 0 weathered green panels, 1 weathered orange panels, 2 sturdy, 3 megacell,
   4 exhaust plating, 5 makeshift panels, 6 engineering, 8 piping.
 - `chisel:tyrian`: dark metal plates; 15 is bright steel plate. As bits, 0 reads as dark cobbles rather than steel.
+  `chisel:factory:13` as bits shows dark slots and reads as masonry; for steel panels use `chisel:tyrian:15`.
 - `chisel:antiblock`: flat full-bright colours (0 black, 1 red, 4 blue, 6 cyan, 11 yellow, 14 orange, 15 white).
 - `chisel:voidstone`, `chisel:energizedvoidstone` (animated), `chisel:voidstonerunic`: purple portal matter.
 - `chisel:iron`, `chisel:blocksteel`, `chisel:blockaluminum`: metal; meta 2 is plain, 13 of iron is vents.

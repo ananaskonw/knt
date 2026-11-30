@@ -40,6 +40,7 @@ M = mats(vehicles.M, {
 DOCK_Z = 101                                 # first row of the dock; it runs to the south end of the court
 DOORS = ((1, 106.5, True), (2, 113.5, False))   # number, centre z, open
 BAY = (-75, 104, -68, 108)                   # inside of the receiving bay behind door 1
+LIFT_DOOR = (105, 107)                       # rows of the freight lift door in the bay's back wall
 
 
 def court(x, z):
@@ -293,21 +294,22 @@ def bay():
             v.set(x, G, z, CONC_D)
             v.set(x, G + 5, z, "chisel:factory:13")
             for y in range(G + 1, G + 5):
-                v.set(x, y, z, (CONC_D if y == G + 1 else CONC) if shell else "minecraft:air")
+                doorway = x == bx2 + 1 and LIFT_DOOR[0] <= z <= LIFT_DOOR[1] and y <= G + 3     # lift.py builds the shaft behind it
+                v.set(x, y, z, (CONC_D if y == G + 1 else CONC) if shell and not doorway else "minecraft:air")
     v.flush("bay shell")
     nx, nz = (bx2 - bx1 + 1) * B, (bz2 - bz1 + 1) * B          # 128 x 80; the door is in the west wall at z = 16..64
     c = nz / 2.0
     ops = [box([0, 0, 13], [nx - 8, 1, 2], "yellow"), box([0, 0, nz - 15], [nx - 8, 1, 2], "yellow")]
-    # freight lift in the back wall: hazard frame, two leaves forced apart at the bottom, sign, beacon, keypad
+    # freight lift in the back wall: hazard frame, two leaves forced apart wide enough to squeeze through, sign, beacon, keypad
     ops += [box([nx - 3, 0, c - 30], [3, 54, 60], "hazard_z"), box([nx - 2, 0, c - 24], [2, 48, 48], "dsteel"),
             box([nx - 3.5, 0, c - 24], [1.5, 48, 23.5], "plate"), box([nx - 3.5, 0, c + 0.5], [1.5, 48, 23.5], "plate"),
             box([nx - 4, 20, c - 22], [0.6, 2, 19], "hazard_z"), box([nx - 4, 20, c + 3], [0.6, 2, 19], "hazard_z"),
-            {"type": "prism", "op": "cut", "points": [[c - 4, 0], [c + 4, 0], [c, 22]], "axis": "x", "from": nx - 4, "depth": 4},
+            {"type": "prism", "op": "cut", "points": [[c - 7, 0], [c + 7, 0], [c + 6, 31], [c, 45], [c - 6, 31]], "axis": "x", "from": nx - 4, "depth": 4},
             box([nx - 3.4, 56, c - 28], [0.8, 7, 56], "black"), text("BOREAS B3", [nx - 3.6, 57, c - 17.5], "yellow", facing="x", depth=0.6),
             box([nx - 5, 64, c - 2], [4, 4, 4], "led_r"), box([nx - 3.6, 22, nz - 8], [1, 7, 5], "black"), box([nx - 4, 27, nz - 7], [0.6, 1, 1], "led_r"),
             box([nx - 4, 23, nz - 7], [0.6, 3, 3], "lgray")]
     # what grew through the gap, and the frost it brought
-    ops += [group(crystals(rng, 7, 0.9), move=[nx - 9, 0, c]), group(crystals(rng, 4, 0.55), move=[nx - 20, 0, c - 10]),
+    ops += [group(crystals(rng, 7, 0.9), move=[nx - 10, 0, c - 15]), group(crystals(rng, 4, 0.55), move=[nx - 22, 0, c - 12]),
             group(crystals(rng, 3, 0.45), move=[nx - 16, 0, c + 12]),
             expr([0, 0, 0], [nx, 3, nz], "y < 2.6*noise(x/9,z/9)-0.9+1.6*smoothstep(%d,%d,x)" % (nx - 70, nx), "frost", op="keep"),
             expr([nx - 4, 0, 4], [1, 50, nz - 8], "noise(y/6,z/6) > 0.55-0.3*smoothstep(30,0,y)", "frost", op="keep")]
@@ -326,6 +328,7 @@ def bay():
     ops += [group(pallet(30, 20) + [group(crate(), move=[2, 4, 1])], move=[40, 0, c - 14]),
             group(crate("BOREAS", 24, 16, 16), move=[80, 0, c + 14], rotate=[0, 28, 90], pivot=[0, 0, 0]),
             group(crystals(rng, 4, 0.5), move=[88, 0, c + 8])]
+    ops.append(cut([nx - 22, 1, c - 5], [22, 30, 10]))            # the way to the gap stays free of crystals and rime
     detail([bx1, G + 1, bz1], ops, materials=M, name="bay")
 
 

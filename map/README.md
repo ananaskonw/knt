@@ -4,13 +4,18 @@ A Minecraft 1.12.2 (Forge) set. An abandoned POLAR gas station on a snowed-in ro
 its parking lot across the road, forest and hills around. Behind the station's counter a hole drops into a cave;
 the cave leads to the BOREAS laboratory, and the laboratory ends in a hall with an open gate that the cold comes
 out of. On the west side of the mall a service yard is cut into the slope: the loading dock, a trailer and a box
-truck that never left, and a receiving bay whose crates and freight lift belong to the laboratory below. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
+truck that never left, and a receiving bay whose crates and freight lift belong to the laboratory below. The lift is real: its shaft goes
+49 blocks down to a car that never came back up, and a service tunnel leads on from there into the gate hall, so
+the way from the dock to the gate can be walked. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
 
 ![Station at dusk](shots/00_station_dusk.jpg)
 
-More pictures are in `map/shots`. The newest part is the service yard on the west side of the mall:
+More pictures are in `map/shots`. The newest parts are the service yard on the west side of the mall and the
+freight tunnel under it:
 
 ![Loading dock](shots/15_loading_dock.jpg)
+
+![Freight tunnel](shots/21_freight_tunnel.jpg)
 
 ## Playing the map
 
@@ -45,12 +50,22 @@ spawning, no fire spread, no drops, `randomTickSpeed 0` so snow and ice stay as 
 | Service yard, at the barrier | `/tp -74 100 96` |
 | Loading dock, on the platform | `/tp -78 101 109` |
 | Receiving bay, inside door 1 | `/tp -75 101 106` |
+| Freight lift, in the car at B3 | `/tp -65 52 106.5` |
+| Freight tunnel, lift lobby | `/tp -58 52 106.5` |
+| Freight tunnel, at bulkhead 2 | `/tp -30 52 107` |
+| Tunnel mouth, on the balcony of the gate hall | `/tp 10 52 107` |
 | Mall roof, by the stair hut | `/tp -20 115 119` |
 | East wall of the mall | `/tp 80 101 111` |
 | Truck across the road (east end) | `/tp 135 100 0` |
 | Road block (west end) | `/tp -150 100 0` |
 
 The shaft has a real ladder on its north side (x=8, z=-47), so it can be climbed.
+
+The freight lift can be walked too. Squeeze through the gap in the lift door at the back of the receiving bay,
+step to the south end of the sill and walk off it onto the ladder (x=-66, z=107). It ends on the roof of the car;
+climb over the crosshead to the open hatch in the south-east corner and drop onto the crates. The east gate of the
+car opens on the tunnel: past the tug, through bulkhead 2, past the breach and under the shutter onto the balcony
+of the gate hall. The way back up is the same: crates, hatch, ladder.
 
 ## Filming notes
 
@@ -62,7 +77,8 @@ The shaft has a real ladder on its north side (x=8, z=-47), so it can be climbed
 - Lights that work at night: two canopy fixtures, two fixtures in the store, one lot lamp at the station, street
   lamps at the entries, eight lamp heads on the mall lot, the flood lamp at the checkpoint, one panel in the mall
   lobby, the lamp over dock door 1. Underground: the pond in the ice gallery, the crystals, lamps in the approach tunnel, ceiling panels in
-  the laboratory, the gate.
+  the laboratory, the gate; in the lift three lamps, the car light and two lit clusters; in the freight tunnel four
+  of the eight ceiling lights and the breach.
 - The laboratory and the cave are dark on purpose. For building or scouting: `/effect @p night_vision 100000 0 true`.
 - Particles at the gate come from three command blocks under the hall floor (21..23, 40, 119). They run while the
   redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,
