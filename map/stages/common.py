@@ -20,7 +20,7 @@ SHOTS = os.environ.get("SHOTS", "/tmp/shots")
 # ---------------------------------------------------------------- layout (block coordinates, inclusive)
 ROAD_HALF = 6                      # asphalt spans z = -6..6, centre line z = 0
 GAS_LOT = (-34, -58, 34, -7)       # x1, z1, x2, z2: forecourt + store
-STORE = (-12, -52, 12, -38)        # outer walls of the store
+STORE = (-12, -54, 12, -38)        # outer walls of the store
 SHAFT = (7, -47, 10, -44)          # hole behind the counter, 4 x 4
 LOT = (-76, 13, 76, 96)            # megamall parking
 MALL = (-76, 101, 76, 126)         # megamall shell

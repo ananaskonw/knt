@@ -50,9 +50,11 @@ Set for a Minecraft series, deep winter everywhere:
 | Script | State | Notes |
 |---|---|---|
 | `terrain.py` | built | Snow surface with snow layers, hills ring, plowed flats and berms. `terrain.height(x, z)`. |
-| road | todo | |
-| forest | todo | |
-| gas station | todo | |
+| `forest.py` | built | About 1400 spruces, 320 pines, dead trees, saplings, boulders, fallen logs. Normal blocks. |
+| `road.py` | built | Asphalt (`chisel:basalt:7`), bit-level paint, snow crust with wheel tracks for x=-128..128, slush strips. |
+| `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon. |
+| `store.py` | built | Store envelope, windows (smashed, boarded, cracked), entrance, fascia sign, roof units, yard props. |
+| `interior.py` | built | Drop ceiling, coolers, gondolas, counter, debris, snow blown in, the hole and the blood, back rooms. |
 | shaft and cave | todo | |
 | laboratory and portal | todo | |
 | megamall parking and facade | todo | |
