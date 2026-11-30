@@ -232,26 +232,37 @@ class Trace(Vox):
         self.log.setdefault((x, y, z), []).append((self.item, False, block))
 
 
-def remove(inside, name="forest removal"):
+def remove(inside, name="forest removal", clear=None):
     """Takes out every item rooted where inside(x, z) is true. The scatter is replayed, so the neighbours keep their
-    exact shape and get back the cells a removed tree had taken from them. Returns the removed roots."""
+    exact shape and get back the cells a removed tree had taken from them. clear = (x1, y1, z1, x2, y2, z2) also empties
+    that box of everything except what the remaining trees have in it. Returns the removed roots."""
     t = Trace()
     scatter(t)
     out, gone = Vox(), set()
-    for cell, writes in t.log.items():
-        if not any(inside(*w[0]) for w in writes):
-            continue
-        left = None
-        for item, is_set, block in writes:
+
+    def left(cell):
+        val = None
+        for item, is_set, block in t.log.get(cell, ()):
             if inside(*item):
                 gone.add(item)
-            elif is_set or left is None:
-                left = block
-        if left != t.cells[cell]:
-            out.set(cell[0], cell[1], cell[2], left or "minecraft:air")
+            elif is_set or val is None:
+                val = block
+        return val
+
+    for cell, writes in t.log.items():
+        if any(inside(*w[0]) for w in writes):
+            val = left(cell)
+            if val != t.cells[cell]:
+                out.set(cell[0], cell[1], cell[2], val or "minecraft:air")
+    if clear:
+        x1, y1, z1, x2, y2, z2 = clear
+        for x in range(x1, x2 + 1):
+            for y in range(y1, y2 + 1):
+                for z in range(z1, z2 + 1):
+                    out.set(x, y, z, left((x, y, z)) or "minecraft:air")
     for (x, z) in gone:              # the snow layer a trunk stood in
         top, n = terrain.column(x, z, planted=True)
-        if n and out.cells.get((x, top, z)) == "minecraft:air":
+        if n and out.cells.get((x, top, z)) == "minecraft:air" and not (clear and x1 <= x <= x2 and z1 <= z <= z2):
             out.set(x, top, z, layer(n))
     print("forest: %d items out" % len(gone))
     out.flush(name)

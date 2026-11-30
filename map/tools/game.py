@@ -109,6 +109,7 @@ soundCategory_master:0.0
 # Region files beyond the generated landscape hold nothing but untouched flat chunks.
 OUTSIDE = re.compile(r"^r\.(?!(?:-1|0)\.(?:-1|0)\.mca$)-?\d+\.-?\d+\.mca$")
 SKIP = {"session.lock", "playerdata", "advancements", "stats", "level.dat_old", "DIM-1", "DIM1", "forcedchunks.dat"}
+BACKUP = re.compile(r"~\d+$")       # Blockbuster keeps older versions of a recording as name.dat~1, ~2, ...
 
 
 def sh(cmd, **kw):
@@ -268,7 +269,7 @@ def stop():
 def mirror(src, dst):
     """Makes dst equal to src, skipping per-player and lock files."""
     os.makedirs(dst, exist_ok=True)
-    names = [n for n in os.listdir(src) if n not in SKIP and not n.endswith(".tmp") and not OUTSIDE.match(n)]
+    names = [n for n in os.listdir(src) if n not in SKIP and not n.endswith(".tmp") and not OUTSIDE.match(n) and not BACKUP.search(n)]
     for n in os.listdir(dst):
         if n not in names and n not in SKIP:
             p = os.path.join(dst, n)

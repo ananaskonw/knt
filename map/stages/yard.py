@@ -4,7 +4,7 @@ left, the barrier and the guard's booth at the way in from the lot.
 
 The court is listed in terrain.CUTS, so terrain.height() is the plowed level inside it.
 Run after forest.py, parking_extra.py and mall.py: python3 yard.py [part ...]
-parts: cut walls dock bay trucks props gate (default: all). cut removes every bit model in the court, and dock clears
+parts: cut walls dock bay trucks props gate tracks (default: all). cut removes every bit model in the court, and dock clears
 what stands under its canopy, so run the parts that follow them in this order.
 """
 import math
@@ -14,6 +14,7 @@ import sys
 import forest
 import mall
 import parking
+import station
 import terrain
 import vehicles
 from common import G, SEED, YARD, Vox, call, detail, fbm
@@ -87,9 +88,9 @@ def wall():
 
 
 def cut_out():
-    """Trees out, the slope dug away, asphalt, the wall, the snow that has settled since."""
-    forest.remove(lambda x, z: WX - 2 <= x <= X2 and WN - 2 <= z <= WS + 2, "yard: trees out")
-    call("replace_blocks", {"from": [WX, G, WN], "to": [X2, G + 12, WS], "map": {"chiselsandbits:*": "minecraft:air"}})
+    """Trees out, the court emptied up to twelve blocks above the floor (branches that reach in from trees outside
+    stay), asphalt, the wall, the snow that has settled since."""
+    forest.remove(lambda x, z: WX - 2 <= x <= X2 and WN - 2 <= z <= WS + 2, "yard: trees out", clear=(WX, G, WN, X2, G + 12, WS))
     tops = wall()
     v = Vox()
     for x in range(WX, X2 + 1):
@@ -495,7 +496,33 @@ def gate():
     detail([x0, G, z0], floor_snow(x0, z0, 4, 1) + sign, materials=M, name="sign", edit=True)
 
 
-PARTS = {"cut": cut_out, "walls": walls, "dock": dock, "bay": bay, "trucks": trucks, "props": props, "gate": gate}
+def tracks():
+    """What the last minutes left in the snow: the box truck's ruts from door 1, the driver's steps to the booth and
+    somebody's from the booth to the dock steps. Only snow is cut, whatever else stands in the way stays whole."""
+    x0, z0, nx, nz = X1 + 4, Z1 + 1, 15, 14
+
+    def L(p):
+        return ((p[0] - x0) * B, (p[1] - z0) * B)
+
+    ops = [dict(o, op="keep") for o in floor_snow(x0, z0, nx, nz)]
+    n_snow = len(ops)
+    axle = [(-80.6, 106.5), (-84.0, 106.4), (-87.4, 105.2), (-89.2, 103.4), (-89.1, 101.9)]
+    for side in (-0.95, 0.95):
+        pts = []
+        for i, (x, z) in enumerate(axle):
+            (ax, az), (bx, bz) = axle[max(0, i - 1)], axle[min(len(axle) - 1, i + 1)]
+            d = math.hypot(bx - ax, bz - az)
+            pts.append(L((x - side * (bz - az) / d, z + side * (bx - ax) / d)))
+        ops.append({"type": "path", "op": "cut", "points": [[px, 2.5, pz] for (px, pz) in pts], "r": 2.6, "smooth": True})
+    walks = [[(-85.7, 96.3), (-83.6, 96.9), (-81.6, 97.0), (-80.1, 96.4)], [(-79.7, 96.5), (-79.3, 98.4), (-78.4, 99.9), (-77.5, 100.8)]]
+    for i, w in enumerate(walks):
+        ops += station.prints([L(p) for p in w], stride=9, seed=40 + i)
+    for o in ops[n_snow:]:
+        o["only"] = "snow"
+    detail([x0, G, z0], ops, materials=M, name="tracks", edit=True)
+
+
+PARTS = {"cut": cut_out, "walls": walls, "dock": dock, "bay": bay, "trucks": trucks, "props": props, "gate": gate, "tracks": tracks}
 
 if __name__ == "__main__":
     for n in (sys.argv[1:] or list(PARTS)):

@@ -68,6 +68,9 @@ The shaft has a real ladder on its north side (x=8, z=-47), so it can be climbed
   redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,
   `/fill 21 40 118 23 40 118 redstone_block` starts them again.
 - With MCP Bridge, `film_client_settings` sets fog for a shot (`fog_density 0.02` is a light winter haze).
+- A first take is scripted in `map/film/yard_take.py`: the camera comes in over the barrier of the service yard and
+  ends at the freight lift, while the driver of the box truck walks to the guard's booth. It needs Blockbuster and
+  Minema in the game. The save carries its scene (`/scene play yard`) and the recording `yard_driver`.
 
 ## How it is built
 
@@ -82,6 +85,7 @@ Everything is placed through MCP Bridge by the scripts in `map/stages`. They are
 | `map/stages/common.py`, `kit.py` | Layout constants and helpers: `detail`, `Vox`, `shot`, noise, op builders, pixel font. |
 | `map/stages/*.py` | One script per stage, listed in `CHECKPOINT.md` in build order. |
 | `map/tools/shots.py` | Takes the picture set in `map/shots` again, always from the same places. |
+| `map/film/*.py` | Scripted takes: camera path, actors, scene and the Minema recording in one run. |
 
 To continue the work on a fresh machine:
 

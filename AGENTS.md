@@ -7,7 +7,7 @@ This file has two parts:
 - **Part 1** is for an agent that operates the game through the MCP tools.
 - **Part 2** is for an agent that works on the mod's source code.
 
-Part 1 was written from the mod's source and from the sources of Blockbuster, Aperture, Metamorph and Minema. The recipes that involve Aperture and the Blockbuster commands have not been run in a game.
+Part 1 was written from the mod's source and from the sources of Blockbuster, Aperture, Metamorph and Minema. The recipes that involve Aperture and the Blockbuster commands have not been run in a game. One chain has: `bb_record_create`, `bb_scene_build`, `scene play` and `minema_start` with a camera file produce a video in a headless game (`map/film/yard_take.py`).
 
 ---
 
@@ -258,6 +258,7 @@ Other limits:
 
 - With `as_player` the command output is not returned.
 - Scene audio is played by the client and is not part of the Minema video.
+- Minema does not look for its encoder on `PATH`. If `minema_start` answers that ffmpeg was not found, give `minema_config` the full path as `encoder_path`.
 - File and structure name arguments are not restricted to a folder. Keep `bindAddress` at `127.0.0.1` and keep the token on.
 
 ---

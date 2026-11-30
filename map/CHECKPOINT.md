@@ -85,7 +85,7 @@ by the stages that dress the same space.
 | `vehicles.py` | library | Bit models used by other stages: city bus, ambulance, stretcher, news van, taxi, snow plough. Run it alone to render previews of them without touching the world. |
 | `parking_extra.py` | built | Run after `parking.py`. 16 kerbed islands at the row ends with row signs (A1..D4), shrubs, bins and bare trees; 26 more parked cars, thick near the mall; the evacuation that stopped: bus 7 at its stop with luggage, ambulance with stretcher, body bags and a wheelchair by the tent, news van with dish and fallen camera, taxi, snow plough and its pile in the south-west corner; the 20 block Christmas tree at x=-38, z=90 (glowstone inside); dropped luggage, bags, cones, papers. |
 | `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Part `roofworks`: a glazed ridge over each wing (z=104..108, partly under snow, some panes fallen in), three air handling units, a duct, vents, the stair hut with a dish, the red and white mast at x=66, z=121. Part `sides`: fire doors, louvres and downpipes on the east and back walls, a caged ladder to the roof and the flaking EVERYTHING UNDER ONE ROOF on the east wall. Only the lobby and the receiving bay can be entered. |
-| `yard.py` | built | Run after `mall.py`. The service yard: 18 scatter items of the forest taken out, the slope dug away (`cut`), a retaining wall 2 to 8 blocks high with ribs, a fence and frozen seeps (`walls`), the loading dock with platform, canopy, door 1 open and door 2 shut (`dock`), the receiving bay with BOREAS crates and the freight lift B3 that something grew out of (`bay`), the BOREAL trailer at door 2 and a grey box truck stopped short of the barrier (`trucks`), skips, pallets, gas cage, grit bin (`props`), barrier, guard's booth and sign (`gate`). `cut` wipes every bit model in the court, so run the other parts after it. |
+| `yard.py` | built | Run after `mall.py`. The service yard: 18 scatter items of the forest taken out, the slope dug away (`cut`), a retaining wall 2 to 8 blocks high with ribs, a fence and frozen seeps (`walls`), the loading dock with platform, canopy, door 1 open and door 2 shut (`dock`), the receiving bay with BOREAS crates and the freight lift B3 that something grew out of (`bay`), the BOREAL trailer at door 2 and a grey box truck stopped short of the barrier (`trucks`), skips, pallets, gas cage, grit bin (`props`), barrier, guard's booth and sign (`gate`), the truck's ruts and two lines of footprints (`tracks`). `cut` empties the court, so run the other parts after it. |
 
 ## Places underground
 
@@ -116,6 +116,9 @@ by the stages that dress the same space.
 - Inside the mall shell keep away from the north wall (z=101) and the black backing of its shop windows (z=102).
 - The forest is one random sequence. To clear ground use `forest.remove`; a new entry in `forest.blocked` or in
   `terrain.FLATS` would shift every tree planted after it.
+- A bit model leaves normal blocks where a whole block is one material (the inside of a trailer body). Clearing a
+  volume by removing `chiselsandbits:*` alone leaves those behind; `forest.remove(..., clear=box)` empties a box
+  and keeps the branches of the trees that stay.
 - Text made with the `sprite` shape reads correctly from the south (facing z) or from the west (facing x). For the
   other two directions add `mirror`.
 - A line or path thinner than radius 0.75 loses cells unless it runs through cell centres (x.5 coordinates).
@@ -144,13 +147,17 @@ Ordered by how much it would show on camera.
 3. Done: wet lab and crew room looked at closely, nothing to repair. The fridge across the crew room door is
    meant: they shut themselves in.
 4. Done: the mall has its loading dock in a service yard on the west side (`yard.py`), roof works and dressed
-   east and back walls. Still open there: the yard's snow has no tyre tracks or footprints, the freight lift B3 is
-   only a door (a shaft down to the laboratory would join the two sets), and the shell is empty behind the shop
-   windows.
+   east and back walls. Still open there: the freight lift B3 is only a door (a shaft down to the laboratory would
+   join the two sets), and the shell is empty behind the shop windows.
 5. Done: cracks and patches in the road asphalt. More variety in the wind crust is still possible.
 6. Done: bare birches and oaks from bits (`trees.py`), also on the parking islands.
-7. Animation: nothing is recorded yet. Blockbuster 2.7.1, Aperture and Minema are installed in the build
-   game, so actors (`bb_record_create`, `bb_scene_build`) and camera paths can be added through MCP Bridge.
+7. Animation: one take exists, `map/film/yard_take.py`. It writes a camera path (16 seconds, from the lot over the
+   barrier and through dock door 1 to the freight lift), makes the recording `yard_driver` and the scene `yard` (the
+   driver walks from his cab to the booth, morph `blockbuster.fred`) and records `~/mc/movies/yard_take.mp4` with
+   Minema. Recording runs at about 3.6 frames a second here, so 16 seconds of video take two minutes; the sync engine
+   keeps game ticks and frames in step. Minema needs the full path of ffmpeg (`encoder_path`), the script sets it.
+   The scene and the recording are part of the save (`map/world/blockbuster`); the video is not in the repository.
+   Still to do: more takes (station, cave, laboratory), actors with their own skins, Aperture profiles.
 8. Done: the `only` filter treats `minecraft:stone` and `minecraft:stone:0` as the same material.
 9. The game draws 8 chunks. From the west entry of the lot or from the yard the east end of the mall and the mast
    (x=66) are beyond that; a long shot of the whole building needs `film_client_settings` with a larger
