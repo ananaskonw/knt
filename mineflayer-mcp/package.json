@@ -1,0 +1,16 @@
+{
+  "name": "mineflayer-mcp",
+  "version": "1.0.0",
+  "description": "MCP server + driver that plays Minecraft 1.20.1 through mineflayer",
+  "main": "src/mcp.js",
+  "bin": { "mineflayer-mcp": "src/mcp.js" },
+  "scripts": {
+    "mcp": "node src/mcp.js",
+    "driver": "node src/driver.js"
+  },
+  "dependencies": {
+    "minecraft-data": "^3",
+    "mineflayer": "^4.39.0",
+    "mineflayer-pathfinder": "^2"
+  }
+}
