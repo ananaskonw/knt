@@ -50,7 +50,7 @@ Set for a Minecraft series, deep winter everywhere:
 
 ## Stages
 
-Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `trees`, `station`, `store`,
+Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `trees`, `undergrowth`, `station`, `store`,
 `interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`. Most scripts take part names
 as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`) must be followed
 by the stages that dress the same space.
@@ -62,6 +62,7 @@ by the stages that dress the same space.
 | `road.py` | built | Asphalt (`chisel:basalt:7`), bit-level paint, snow crust with wheel tracks for x=-128..128, slush strips. |
 | `roadside.py` | built | Power line on 16 poles (two broken) on the south verge, street lamps, signs, marker posts, guard rail with a car through it, bus shelter, jackknifed truck in the east, road block in the west. |
 | `trees.py` | built | 16 bare birches and oaks built from bits near the station, the road and the mall, snow on every branch. `trees.tree(h, species, rng)` is reused by other stages. |
+| `undergrowth.py` | built | About 230 bit pieces in front of the block forest: young firs under snow, bare shrubs, stumps, fallen trunks, boulders, dead grass, on the road verges, round the station and beside the lot. A scatter: it only uses free ground, so running it again adds more. |
 | `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon, pad markings, tank vents, air tower, car at pump 2, wheel ruts and footprints. |
 | `store.py` | built | Store envelope, windows (smashed, boarded, cracked), entrance, fascia sign, roof units, yard props. |
 | `interior.py` | built | Drop ceiling, coolers, gondolas, counter, debris, snow blown in, the hole and the blood, back rooms. |
@@ -101,6 +102,11 @@ by the stages that dress the same space.
 - Chiseled blocks do not emit light, whatever bits they hold. Light comes from normal blocks: sea lanterns
   (ceiling panels, under the pond ice, inside crystal clusters, inside the ring's field), end rods, a redstone torch.
 - A chiseled block only stops light when it is completely filled. Walls and roofs that must be dark inside are full.
+- A bit shows the part of its block's texture that lies at its place in the block. Textures with a frame
+  (`minecraft:sea_lantern`, every `chisel:antiblock`, stained glass, glass) therefore draw a dark grid along the block
+  edges on any large surface. Use frameless textures for large areas: concrete, wool, snow, quartz, packed ice.
+- Screenshots from a camera far from the player used to come back with rows of the world missing. That was a
+  bug in the bridge (render chunks moved by the camera were never rebuilt) and is fixed in `ClientCapture`.
 - Chisel generates marble and limestone in the stone of new chunks; the pale patches in cave walls are that.
 - Particles at the ring come from three repeating command blocks at 21..23, 40, 119, powered by redstone blocks at
   z=118. Remove those to stop the effect.
@@ -112,8 +118,8 @@ by the stages that dress the same space.
 
 Ordered by how much it would show on camera.
 
-1. Gate field: reworked once (denser swirl); look at it again close up and decide whether the remaining stained
-   glass should become a borderless Chisel glass (`chisel:glassdyedpurple`, check its variants with `catalog.py`).
+1. Done: the gate field. The glare in the arms of the vortex and the swirl edges are white and blue concrete lit by
+   the lanterns behind, so no grid shows any more (see the note on texture frames above).
 2. Done: the laboratory lobby has its reception counter, seats, monitors and debris.
 3. Wet lab and crew room were built but not yet looked at closely. Check them by eye.
 4. Mall: only the entrance lobby exists behind the facade. Side and back walls are plain panels; a loading

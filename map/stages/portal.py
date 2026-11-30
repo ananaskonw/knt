@@ -27,8 +27,11 @@ M = dict(LAB_M)
 M.update({
     "evoid": "chisel:energizedvoidstone:0",
     "veil": {"mix": [["minecraft:stained_glass:10", 3], ["minecraft:stained_glass:2", 2], ["minecraft:stained_glass:11", 1]], "scale": 4, "smooth": 4},
-    "swirl": {"select": "if(len(x-168,y-168)<26,0,if(len(x-168,y-168)<64,1,2))", "of": ["chisel:antiblock:15", "chisel:antiblock:6", "minecraft:sea_lantern"]},
+    "swirl": {"select": "if(len(x-168,y-168)<26,0,if(len(x-168,y-168)<64,1,2))", "of": ["minecraft:concrete:0", "minecraft:concrete:3", "minecraft:concrete:9"]},
     "rune": "chisel:antiblock:6",
+    # glare in the arms of the vortex. Concrete, lit by the lanterns right behind it: sea lantern, antiblock and
+    # stained glass all carry a frame in their texture, which shows as a grid along the block edges
+    "plasma": {"select": "if(noise(x/10,y/10)>0.62,1,if(noise(x/23,y/23,3)>0.72,2,0))", "of": ["minecraft:concrete:0", "minecraft:concrete:3", "minecraft:concrete:9"]},
     "deck": "chisel:technical:13",
     "coil": "minecraft:concrete:1",
 })
@@ -156,7 +159,8 @@ def ring():
     # the field: animated dark matter with a three-armed vortex cut through it, so the lanterns behind glare out of the arms
     spiral = "sin(3*atan2(y-%g,x-%g)+len(x-%g,y-%g)/11-5*noise(x/40,y/40))" % (rin, rin, rin, rin)
     edge = "(0.5-0.95*exp(-len(x-%g,y-%g)/30))" % (rin, rin)
-    for (z0, zs) in ((cz - 12, cz - 13.5), (cz + 8, cz + 12)):
+    for (z0, zs, zp) in ((cz - 12, cz - 13.5, cz - 9), (cz + 8, cz + 12, cz + 8)):
+        ops.append(expr([cx - rin, cy - rin, zp], [2 * rin, 2 * rin, 1], "len(x-%g,y-%g) < %g && %s >= %s" % (rin, rin, rin - 1, spiral, edge), "plasma"))
         ops.append(expr([cx - rin, cy - rin, z0], [2 * rin, 2 * rin, 4], "len(x-%g,y-%g) < %g && %s < %s" % (rin, rin, rin, spiral, edge), "evoid"))
         ops.append(expr([cx - rin, cy - rin, zs], [2 * rin, 2 * rin, 1.5], "len(x-%g,y-%g) < %g && abs(%s-%s) < 0.1-0.05*smoothstep(40,70,len(x-%g,y-%g))" % (rin, rin, rin - 2, spiral, edge, rin, rin), "swirl"))
     detail([ox, oy, oz], ops, materials=M, name="ring")
