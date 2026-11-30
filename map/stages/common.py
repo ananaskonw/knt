@@ -24,6 +24,7 @@ STORE = (-12, -54, 12, -38)        # outer walls of the store
 SHAFT = (7, -47, 10, -44)          # hole behind the counter, 4 x 4
 LOT = (-76, 13, 76, 96)            # megamall parking
 MALL = (-76, 101, 76, 126)         # megamall shell
+YARD = (-95, 93, -77, 118)         # floor of the service yard west of the mall, cut into the slope
 TERRAIN = (-232, -192, 232, 232)   # generated landscape
 
 

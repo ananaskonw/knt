@@ -372,3 +372,9 @@ Facts that shape those tools:
 - A stopped scene is dropped from Blockbuster's manager every tick. Never keep a `Scene` object between calls.
 - Actions run on the server only. Clients receive frames.
 - Blockbuster 2.7 has two serialization bugs of its own: `Frame.toNBT` writes `motionX` into all three motion keys, and `ItemUseBlockAction.toNBT` writes `hitX` into all three hit keys.
+
+---
+
+## Part 3. The Deep Winter map
+
+`map/` holds a film set that was built through the bridge: the build scripts (`map/stages`), a headless game runner and an MCP client (`map/tools`), the picture set (`map/shots`) and the save itself (`map/world`). `map/README.md` describes the set for whoever films on it. `map/CHECKPOINT.md` is the hand-over file for whoever builds on: environment, layout, state of every stage, pitfalls, and the list of what is still open. Read it first and update it with every checkpoint commit.

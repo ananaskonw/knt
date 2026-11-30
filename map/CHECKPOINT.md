@@ -26,8 +26,15 @@ Set for a Minecraft series, deep winter everywhere:
   `save-all` command, so `pull` and `save` wait for the game's own autosave (every 45 seconds) before copying.
 - `tools/sheet.py out.jpg cam:look ...` tiles several small screenshots into one picture: the cheapest way to check
   a whole area. Model previews without the game window: `detail_build` with `dry_run` and `preview`.
-- Shell scripts and heredocs written by the agent are blocked in this workspace. Use Python files and
-  `python3 -c`.
+- Shell scripts and heredocs written by the agent are blocked in this workspace, and so is `python3 -` reading from
+  standard input. Use Python files and `python3 -c`.
+- A command started in the background is killed with everything it started when its time is up. Start long jobs
+  detached (`setsid nohup ... &`), the way `game.py` starts the game. `game.py setup` takes about ten minutes on a fresh
+  machine, most of it the first Gradle build.
+- Memory: this sandbox has 8 GB and kills the game at about 6.7 GB, which loses up to 45 seconds of building.
+  `game.py` therefore gives Java 2560M when the machine has less than 12 GB (`MC_HEAP` overrides it). The process
+  still grows with every new camera position, because software OpenGL keeps the chunk meshes in it: check
+  `ps -o rss= -C java` now and then and restart the game (`game.py stop`, `game.py start --wait`) above 5.5 GB.
 - Tool output above about 2000 tokens is summarised, so print little and read files in small ranges.
 - Screenshots: `common.shot(name, camera, look_at)` writes to `/tmp/shots` (set `SHOTS` to change).
   `film_client_settings` changes render distance, gamma and fog for a shot.
@@ -45,23 +52,26 @@ Set for a Minecraft series, deep winter everywhere:
 | Shaft behind the counter | x=7..10, z=-47..-44, down to the cave |
 | Megamall parking | x=-76..76, z=13..96 (south of the road) |
 | Megamall shell | x=-76..76, z=101..126 |
+| Service yard | floor x=-95..-77, z=93..118, west of the mall; retaining wall one block outside it |
+| Loading dock | platform x=-79..-77, z=102..118 on the mall's west wall; door 1 at z=105..107, door 2 at z=112..114 |
+| Receiving bay | x=-75..-68, z=104..108, floor at y=101, behind door 1 |
 | Laboratory | under the parking and the mall, feet level y=52, gate hall floor y=44 |
 | Generated landscape | x=-232..232, z=-192..232, hills ring up to y=121 |
 
 ## Stages
 
 Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `trees`, `undergrowth`, `station`, `store`,
-`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`. Most scripts take part names
-as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`) must be followed
+`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`, `yard`. Most scripts take part names
+as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`, `yard.py cut`) must be followed
 by the stages that dress the same space.
 
 | Script | State | Notes |
 |---|---|---|
-| `terrain.py` | built | Snow surface with snow layers, hills ring, plowed flats and berms. `terrain.height(x, z)`. |
-| `forest.py` | built | About 1400 spruces, 320 pines, dead trees, saplings, boulders, fallen logs. Normal blocks. |
+| `terrain.py` | built | Snow surface with snow layers, hills ring, plowed flats and berms. `terrain.height(x, z)`. Running it again flattens everything on the plowed surfaces, so only on an empty world. `CUTS` lists what was dug out later (the yard); `planted=True` asks for the landscape before the cuts. |
+| `forest.py` | built | About 1400 spruces, 320 pines, dead trees, saplings, boulders, fallen logs. Normal blocks. `forest.remove(inside)` takes single items out of the standing forest by replaying the scatter; the neighbours keep their shape. |
 | `road.py` | built | Asphalt (`chisel:basalt:7`), bit-level paint, snow crust with wheel tracks for x=-128..128, slush strips. |
 | `roadside.py` | built | Power line on 16 poles (two broken) on the south verge, street lamps, signs, marker posts, guard rail with a car through it, bus shelter, jackknifed truck in the east, road block in the west. |
-| `trees.py` | built | 16 bare birches and oaks built from bits near the station, the road and the mall, snow on every branch. `trees.tree(h, species, rng)` is reused by other stages. |
+| `trees.py` | built | 16 bare birches and oaks built from bits near the station, the road and the mall, snow on every branch. `trees.tree(h, species, rng)` is reused by other stages. `trees.build(only=[(x, z)], edit=True)` builds single trees. |
 | `undergrowth.py` | built | About 230 bit pieces in front of the block forest: young firs under snow, bare shrubs, stumps, fallen trunks, boulders, dead grass, on the road verges, round the station and beside the lot. A scatter: it only uses free ground, so running it again adds more. |
 | `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon, pad markings, tank vents, air tower, car at pump 2, wheel ruts and footprints. |
 | `store.py` | built | Store envelope, windows (smashed, boarded, cracked), entrance, fascia sign, roof units, yard props. |
@@ -74,7 +84,8 @@ by the stages that dress the same space.
 | `parking.py` | built | Lot surface with stall lines in wind-swept lanes, snow layers, 24 lamp posts, 27 cars, cart corrals and strays, fence, entry with gates and the MEGA MALL pylon, quarantine checkpoint with tent and army truck. |
 | `vehicles.py` | library | Bit models used by other stages: city bus, ambulance, stretcher, news van, taxi, snow plough. Run it alone to render previews of them without touching the world. |
 | `parking_extra.py` | built | Run after `parking.py`. 16 kerbed islands at the row ends with row signs (A1..D4), shrubs, bins and bare trees; 26 more parked cars, thick near the mall; the evacuation that stopped: bus 7 at its stop with luggage, ambulance with stretcher, body bags and a wheelchair by the tent, news van with dish and fallen camera, taxi, snow plough and its pile in the south-west corner; the 20 block Christmas tree at x=-38, z=90 (glowstone inside); dropped luggage, bags, cones, papers. |
-| `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Only the lobby can be entered. |
+| `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Part `roofworks`: a glazed ridge over each wing (z=104..108, partly under snow, some panes fallen in), three air handling units, a duct, vents, the stair hut with a dish, the red and white mast at x=66, z=121. Part `sides`: fire doors, louvres and downpipes on the east and back walls, a caged ladder to the roof and the flaking EVERYTHING UNDER ONE ROOF on the east wall. Only the lobby and the receiving bay can be entered. |
+| `yard.py` | built | Run after `mall.py`. The service yard: 18 scatter items of the forest taken out, the slope dug away (`cut`), a retaining wall 2 to 8 blocks high with ribs, a fence and frozen seeps (`walls`), the loading dock with platform, canopy, door 1 open and door 2 shut (`dock`), the receiving bay with BOREAS crates and the freight lift B3 that something grew out of (`bay`), the BOREAL trailer at door 2 and a grey box truck stopped short of the barrier (`trucks`), skips, pallets, gas cage, grit bin (`props`), barrier, guard's booth and sign (`gate`). `cut` wipes every bit model in the court, so run the other parts after it. |
 
 ## Places underground
 
@@ -94,8 +105,17 @@ by the stages that dress the same space.
 
 ## Things to know
 
-- `detail_build` with `only` needs the meta spelled out for blocks read from the world: `"only": "minecraft:stone:0"`
-  matches, `"minecraft:stone"` does not.
+- `detail_build` with `only` takes any spelling of a block now: `"minecraft:stone"`, `"minecraft:stone:0"` and
+  `"minecraft:stone[variant=stone]"` are the same material (fixed in `detail/Palette.java`; it needs a bridge jar built
+  from this commit or later).
+- A sprite (text) or thin box only appears when it covers the centre of a cell. Text at `z = 17.7` with depth 0.8 covers
+  none and vanishes without an error; put it at a whole coordinate with depth 1.
+- A model replaces the snow layers of every block it touches, also with `edit`. Models that stand on snow start with
+  that snow as bit boxes: `parking.ground_snow`, `yard.floor_snow`, `mall.roof_snow`, `mall.ground_bits`,
+  `undergrowth.surface`.
+- Inside the mall shell keep away from the north wall (z=101) and the black backing of its shop windows (z=102).
+- The forest is one random sequence. To clear ground use `forest.remove`; a new entry in `forest.blocked` or in
+  `terrain.FLATS` would shift every tree planted after it.
 - Text made with the `sprite` shape reads correctly from the south (facing z) or from the west (facing x). For the
   other two directions add `mirror`.
 - A line or path thinner than radius 0.75 loses cells unless it runs through cell centres (x.5 coordinates).
@@ -121,15 +141,20 @@ Ordered by how much it would show on camera.
 1. Done: the gate field. The glare in the arms of the vortex and the swirl edges are white and blue concrete lit by
    the lanterns behind, so no grid shows any more (see the note on texture frames above).
 2. Done: the laboratory lobby has its reception counter, seats, monitors and debris.
-3. Wet lab and crew room were built but not yet looked at closely. Check them by eye.
-4. Mall: only the entrance lobby exists behind the facade. Side and back walls are plain panels; a loading
-   dock on the west side and a few roof details would help long shots.
+3. Done: wet lab and crew room looked at closely, nothing to repair. The fridge across the crew room door is
+   meant: they shut themselves in.
+4. Done: the mall has its loading dock in a service yard on the west side (`yard.py`), roof works and dressed
+   east and back walls. Still open there: the yard's snow has no tyre tracks or footprints, the freight lift B3 is
+   only a door (a shaft down to the laboratory would join the two sets), and the shell is empty behind the shop
+   windows.
 5. Done: cracks and patches in the road asphalt. More variety in the wind crust is still possible.
 6. Done: bare birches and oaks from bits (`trees.py`), also on the parking islands.
 7. Animation: nothing is recorded yet. Blockbuster 2.7.1, Aperture and Minema are installed in the build
    game, so actors (`bb_record_create`, `bb_scene_build`) and camera paths can be added through MCP Bridge.
-8. MCP Bridge itself: the `only` filter should treat `minecraft:stone` and `minecraft:stone:0` as the same
-   material.
+8. Done: the `only` filter treats `minecraft:stone` and `minecraft:stone:0` as the same material.
+9. The game draws 8 chunks. From the west entry of the lot or from the yard the east end of the mall and the mast
+   (x=66) are beyond that; a long shot of the whole building needs `film_client_settings` with a larger
+   `render_distance` (watch the memory).
 
 ## Texture notes (Chisel, meta numbers left to right in `catalog.py` shots)
 
@@ -142,10 +167,11 @@ Ordered by how much it would show on camera.
   8 glowing vent, 11 cables, 12 rusty bolted plates, 13 grate, 15 rusty grate.
 - `chisel:technicalnew`: 0 weathered green panels, 1 weathered orange panels, 2 sturdy, 3 megacell,
   4 exhaust plating, 5 makeshift panels, 6 engineering, 8 piping.
-- `chisel:tyrian`: dark metal plates; 15 is bright steel plate.
+- `chisel:tyrian`: dark metal plates; 15 is bright steel plate. As bits, 0 reads as dark cobbles rather than steel.
 - `chisel:antiblock`: flat full-bright colours (0 black, 1 red, 4 blue, 6 cyan, 11 yellow, 14 orange, 15 white).
 - `chisel:voidstone`, `chisel:energizedvoidstone` (animated), `chisel:voidstonerunic`: purple portal matter.
 - `chisel:iron`, `chisel:blocksteel`, `chisel:blockaluminum`: metal; meta 2 is plain, 13 of iron is vents.
+  `chisel:blockaluminum:2` still draws a frame per block on a large surface (the deck of the dock canopy uses that).
 - `chisel:glass` 12 and 13 are bar grids, useful for grates and cages.
 - Every full cube block tried works as a bit, including glass, ice, leaves and all Chisel blocks.
   `minecraft:magma` does not.

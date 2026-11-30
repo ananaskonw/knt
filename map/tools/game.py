@@ -12,7 +12,8 @@
   game.py push      copy map/world into the game folder (the game must be stopped)
   game.py bridge    rebuild MCP Bridge when its sources changed and install the jar (--force rebuilds always)
 
-Environment: MC_DIR (default ~/mc), MC_SAVE (deepwinter), MC_DISPLAY (:99), MC_RES (1280x720), MC_HEAP (4096M).
+Environment: MC_DIR (default ~/mc), MC_SAVE (deepwinter), MC_DISPLAY (:99), MC_RES (1280x720), MC_HEAP (4096M, or
+2560M on a machine with less than 12 GB).
 """
 import filecmp
 import os
@@ -28,11 +29,22 @@ REPO_ROOT = os.path.dirname(MAP_ROOT)
 sys.path.insert(0, HERE)
 import mcp  # noqa: E402
 
+def default_heap():
+    """4 GB where there is room for it. With software OpenGL the game needs about 2.5 GB beside the Java heap, and a
+    sandbox that kills the process near its memory limit takes the unsaved part of the world with it."""
+    try:
+        with open("/proc/meminfo") as f:
+            total_mb = int(f.readline().split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        total_mb = 16384
+    return "4096M" if total_mb >= 12000 else "2560M"
+
+
 MC_DIR = os.environ.get("MC_DIR", os.path.expanduser("~/mc"))
 MC_SAVE = os.environ.get("MC_SAVE", "deepwinter")
 MC_DISPLAY = os.environ.get("MC_DISPLAY", ":99")
 MC_RES = os.environ.get("MC_RES", "1280x720")
-MC_HEAP = os.environ.get("MC_HEAP", "4096M")
+MC_HEAP = os.environ.get("MC_HEAP") or default_heap()
 FORGE = "1.12.2-14.23.5.2860"
 SAVE_DIR = os.path.join(MC_DIR, "saves", MC_SAVE)
 WORLD_DIR = os.path.join(MAP_ROOT, "world")

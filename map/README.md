@@ -3,11 +3,14 @@
 A Minecraft 1.12.2 (Forge) set. An abandoned POLAR gas station on a snowed-in road, the sealed-off megamall and
 its parking lot across the road, forest and hills around. Behind the station's counter a hole drops into a cave;
 the cave leads to the BOREAS laboratory, and the laboratory ends in a hall with an open gate that the cold comes
-out of. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
+out of. On the west side of the mall a service yard is cut into the slope: the loading dock, a trailer and a box
+truck that never left, and a receiving bay whose crates and freight lift belong to the laboratory below. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
 
 ![Station at dusk](shots/00_station_dusk.jpg)
 
-More pictures are in `map/shots`.
+More pictures are in `map/shots`. The newest part is the service yard on the west side of the mall:
+
+![Loading dock](shots/15_loading_dock.jpg)
 
 ## Playing the map
 
@@ -39,6 +42,11 @@ spawning, no fire spread, no drops, `randomTickSpeed 0` so snow and ice stay as 
 | Gate hall, floor | `/tp 12 44 118` |
 | Parking lot | `/tp -8 100 68` |
 | Mall entrance | `/tp 0 100 96` |
+| Service yard, at the barrier | `/tp -74 100 96` |
+| Loading dock, on the platform | `/tp -78 101 109` |
+| Receiving bay, inside door 1 | `/tp -75 101 106` |
+| Mall roof, by the stair hut | `/tp -20 115 119` |
+| East wall of the mall | `/tp 80 101 111` |
 | Truck across the road (east end) | `/tp 135 100 0` |
 | Road block (west end) | `/tp -150 100 0` |
 
@@ -53,7 +61,7 @@ The shaft has a real ladder on its north side (x=8, z=-47), so it can be climbed
 - Dusk as in the picture: `/time set 12600`. Night: `/time set 18000`.
 - Lights that work at night: two canopy fixtures, two fixtures in the store, one lot lamp at the station, street
   lamps at the entries, eight lamp heads on the mall lot, the flood lamp at the checkpoint, one panel in the mall
-  lobby. Underground: the pond in the ice gallery, the crystals, lamps in the approach tunnel, ceiling panels in
+  lobby, the lamp over dock door 1. Underground: the pond in the ice gallery, the crystals, lamps in the approach tunnel, ceiling panels in
   the laboratory, the gate.
 - The laboratory and the cave are dark on purpose. For building or scouting: `/effect @p night_vision 100000 0 true`.
 - Particles at the gate come from three command blocks under the hall floor (21..23, 40, 119). They run while the
@@ -73,6 +81,7 @@ Everything is placed through MCP Bridge by the scripts in `map/stages`. They are
 | `map/tools/catalog.py` | Photographs every variant of given block families, to pick textures. |
 | `map/stages/common.py`, `kit.py` | Layout constants and helpers: `detail`, `Vox`, `shot`, noise, op builders, pixel font. |
 | `map/stages/*.py` | One script per stage, listed in `CHECKPOINT.md` in build order. |
+| `map/tools/shots.py` | Takes the picture set in `map/shots` again, always from the same places. |
 
 To continue the work on a fresh machine:
 

@@ -1,13 +1,14 @@
 """Stage 61: the megamall. A long closed shopping centre behind the parking lot: panel facade with a colour band, dark shop
 windows, the entrance block with its sign and a stretch of lobby behind broken glass, snow on the roof.
 
-Only the entrance lobby can be entered; the rest is a shell.
-Run: python3 mall.py [part ...]     parts: shell front lobby sign roof (default: all)
+Only the entrance lobby can be entered; the rest is a shell (yard.py adds the loading dock and its bay on the west side).
+Run: python3 mall.py [part ...]     parts: shell front lobby sign roof roofworks sides (default: all)
 """
 import math
 import random
 import sys
 
+import terrain
 from common import G, LOT, MALL, SEED, Vox, call, clear, detail, fbm, fill
 from kit import B, box, cut, cyl, expr, group, line, mats, path, sphere, text, text_width
 
@@ -22,6 +23,8 @@ M = mats({
     "floor": {"brick": {"mix": [["quartz", 5], ["white", 3], ["lgray", 2]]}, "mortar": "gray", "size": [16, 16], "gap": 1, "bond": 0, "plane": "floor"},
     "soil": "minecraft:dirt:1", "bark": "minecraft:log2:1", "neon": "chisel:antiblock:1", "neon_w": "chisel:antiblock:15",
     "bag": {"mix": ["red", "white", "yellow", "lblue", "pink", "lime"], "scale": [6, 8, 6]},
+    "mast": {"stripes": ["red", "white"], "axis": "y", "size": 32},
+    "paint": {"mix": [["minecraft:concrete:9", 11], ["none", 1]], "scale": 2, "smooth": 2},
 })
 
 PANEL, PILASTER, BASE, BAND, STRIPE = "chisel:concrete_white:7", "chisel:concrete_lightgray:7", "chisel:concrete_gray:7", "minecraft:concrete:9", "minecraft:concrete:14"
@@ -255,7 +258,180 @@ def roof():
     print("  roof done")
 
 
-PARTS = {"shell": shell, "front": front, "lobby": lobby, "sign": sign, "roof": roof}
+def roof_snow(x0, z0, nx, nz):
+    """The roof's snow as bit boxes, as deep as the snow layers that roof() lays. Models standing on the roof start with it."""
+    ops = []
+    for i in range(nx):
+        for k in range(nz):
+            x, z = x0 + i, z0 + k
+            n = 3 + int(3.5 * (fbm(x / 21.0, z / 21.0, 3, 77) * 0.5 + 0.5)) + (2 if z > Z2 - 4 or x < X1 + 4 else 0)
+            ops.append(box([i * B, 0, k * B], [B, 2 * min(8, n), B], "snow"))
+    return ops
+
+
+def ground_bits(x0, z0, nx, nz):
+    """The thin snow at the foot of the outer walls as bit boxes, for models that stand in it."""
+    ops = []
+    for i in range(nx):
+        for k in range(nz):
+            top, n = terrain.column(x0 + i, z0 + k)
+            if top == G and n:
+                ops.append(box([i * B, 0, k * B], [B, 2 * n, B], "snow"))
+    return ops
+
+
+def air_unit(rng):
+    """Roof top air handling unit, 60 x 30 x 36 bits: louvres, two fans, snow."""
+    return [box([2, 0, 3], [3, 4, 30], "steel"), box([55, 0, 3], [3, 4, 30], "steel"), box([0, 4, 0], [60, 26, 36], "lgray", round=1),
+            box([-0.5, 9, 4], [1, 16, 28], "shutter"), box([8, 8, -0.5], [20, 18, 1], "shutter"), box([34, 10, -0.5], [18, 14, 1], "gray"),
+            box([8, 8, 35.5], [44, 18, 1], "shutter"),
+            cyl([16, 30, 18], 10, 2, "gray"), cyl([16, 30, 18], 8.5, 2.5, "black"), cyl([44, 30, 18], 10, 2, "gray"), cyl([44, 30, 18], 8.5, 2.5, "black"),
+            expr([0, 30, 0], [60, 8, 36], "y < 2+3.5*noise(x/7,z/7)", "snow", op="keep")]
+
+
+def vent():
+    return [cyl([8, 0, 8], 2.2, 16, "lgray"), cyl([8, 15, 8], 5, 2.5, "gray"), sphere([8, 18, 8], [5, 2.5, 5], "snow")]
+
+
+def roofworks():
+    """What breaks the flat roof line in long shots: glazed ridges over the concourse on both wings, air handling units
+    with a duct, vents, the stair hut with a dish, the mast with its red lamp."""
+    rng = random.Random(SEED + 197)
+    y0 = TOP + 1
+    wings = ((-70, -23), (23, 70))
+    v = Vox(tile=64)
+    for (a, b) in wings:                                       # a dark well under the glass
+        for x in range(a, b + 1):
+            for z in range(104, 109):
+                v.set(x, TOP, z, "minecraft:concrete:15")
+    # stair hut on the back of the roof
+    for x in range(-24, -21):
+        for z in range(122, 125):
+            for y in range(y0, y0 + 4):
+                v.set(x, y, z, "chisel:concrete_gray:7" if y == y0 + 3 else PANEL)
+            v.set(x, y0 + 4, z, "minecraft:snow_layer:%d" % rng.randint(3, 6))
+    v.flush("roof works", updates=False)
+    S = "5+30*(1-abs(z-40)/40)"
+    for wi, (a, b) in enumerate(wings):
+        x = a
+        while x <= b:
+            n = min(16, b - x + 1)
+            ln = n * B
+            ops = [box([0, 0, 0], [ln, 5, 3], "gray"), box([0, 0, 77], [ln, 5, 3], "gray"),
+                   {"type": "roof", "at": [0, 5, 0], "size": [ln, 30, 80], "style": "gable", "ridge": "x", "thickness": 2, "mat": "glass"},
+                   box([0, 33, 39], [ln, 2.5, 2], "steel")]
+            for k in range(0, ln, 32):
+                ops.append({"type": "roof", "at": [k, 5, 0], "size": [2, 31, 80], "style": "gable", "ridge": "x", "thickness": 3, "mat": "steel"})
+            if x == a:
+                ops += [box([0, 0, 0], [3, 5, 80], "gray"), {"type": "prism", "points": [[0, 5], [80, 5], [40, 35]], "axis": "x", "from": 0, "depth": 2, "mat": "glass"}]
+            if x + n > b:
+                ops += [box([ln - 3, 0, 0], [3, 5, 80], "gray"), {"type": "prism", "points": [[0, 5], [80, 5], [40, 35]], "axis": "x", "from": ln - 2, "depth": 2, "mat": "glass"}]
+            ops.append(expr([0, 0, 0], [ln, 46, 80], "y >= %s && y < %s+1.5+3.5*noise((x+%d)/9,z/9) && noise((x+%d)/21,z/15) > 0.36" % (S, S, x * 16, x * 16), "snow", op="keep"))
+            if (x - a) // 16 == 1:                             # panes that gave way under the snow
+                ops.append({"type": "expr", "op": "cut", "at": [70, 5, 6], "size": [70, 34, 34], "inside": "noise(x/6,z/6) > 0.52 && y > 2"})
+            detail([x, y0, 104], ops, materials=M, name="skylight", quiet=True)
+            x += n
+    # air handling units; the western one feeds a duct that runs along the roof and turns down into it
+    for (ux, uz, rot) in ((-50, 120, 0), (20, 115, 90), (41, 121, 0)):
+        ops = roof_snow(ux - 1, uz - 1, 6, 5) + [group(air_unit(rng), move=[18, 4, 22], rotate=[0, rot, 0])]
+        detail([ux - 1, y0, uz - 1], ops, materials=M, name="air unit", quiet=True)
+    ops = roof_snow(-45, 121, 14, 2)
+    ops += [box([0, 12, 8], [200, 12, 14], "alu"), box([200, 0, 8], [12, 24, 14], "alu"), expr([0, 24, 8], [212, 6, 14], "y < 1.5+2.5*noise(x/9,z/5)", "snow")]
+    ops += [box([k, 0, 7], [2, 12, 16], "steel") for k in range(20, 200, 44)] + [box([k, 11.5, 7.5], [1, 13, 15], "steel") for k in range(40, 200, 40)]
+    detail([-45, y0, 121], ops, materials=M, name="duct", quiet=True)
+    for (vx, vz) in ((-64, 118), (-40, 112), (-30, 123), (-12, 114), (2, 123), (10, 113), (34, 118), (50, 112), (62, 123), (70, 114), (-70, 112), (26, 124)):
+        detail([vx, y0, vz], roof_snow(vx, vz, 1, 1) + vent(), materials=M, name="vent", quiet=True)
+    # the hut's door (north side), its lamp, the dish on its roof
+    ops = roof_snow(-24, 121, 3, 1) + [box([18, 0, 14], [13, 31, 2], "gray"), box([17, 0, 13.5], [1.5, 33, 2.5], "steel"), box([30.5, 0, 13.5], [1.5, 33, 2.5], "steel"),
+                                       box([17, 31, 13.5], [15, 1.5, 2.5], "steel"), box([27, 15, 13], [2, 2, 1], "steel"), box([22, 36, 13], [5, 3, 3], "lgray")]
+    detail([-24, y0, 121], ops, materials=M, name="hut door", quiet=True)
+    dish = [cyl([8, 0, 8], 1.2, 10, "steel"), {"type": "revolve", "base": [8, 12, 8], "axis": "x", "profile": [[0, 0], [5, 1], [8.5, 3.5]], "hollow": 1, "mat": "white"},
+            line([8, 12, 8], [13, 12, 8], 0.7, "steel"), expr([0, 0, 0], [48, 6, 48], "y < 2+3*noise(x/8,z/8)", "snow", op="keep")]
+    detail([-24, y0 + 4, 122], [group(dish, move=[14, 0, 14], rotate=[0, 35, 0], pivot=[8, 0, 8])], materials=M, name="dish", quiet=True)
+    # mast: three legs in aviation red and white, rings and bracing, panel antennas, a dish, the red lamp
+    H, c = 256, 24
+    ops = roof_snow(65, 120, 3, 3) + [box([4, 0, 4], [40, 5, 40], "conc")]
+    def leg(i, h):
+        r, a = 14 - 11.0 * h / H, math.radians(90 + 120 * i)
+        return [c + r * math.cos(a), h, c + r * math.sin(a)]
+    for i in range(3):
+        ops.append(line(leg(i, 5), leg(i, H), 1.1, "mast"))
+        for h in range(5, H, 32):
+            ops += [line(leg(i, h), leg((i + 1) % 3, h), 0.8, "mast"), line(leg(i, h), leg((i + 1) % 3, min(H, h + 32)), 0.8, "mast")]
+        p = leg(i, 226)
+        ops.append(box([p[0] + (p[0] - c) * 0.6 - 1, 214, p[2] + (p[2] - c) * 0.6 - 1.5], [2, 22, 3], "white"))
+    ops += [cyl([c + 6, 150, c], 7, 2, "white", axis="x"), box([c - 2, H, c - 2], [4, 4, 4], "neon"), line([c, H + 4, c], [c, H + 22, c], 0.7, "steel")]
+    detail([65, y0, 120], ops, materials=M, name="mast")
+    print("  roof works done")
+
+
+def exit_door(sign="EXIT"):
+    """Steel fire door for a wall that looks towards +x (the wall is at x < 0): 26 wide, 38 high, with step, sign and lamp."""
+    return [box([0, 0, 2], [10, 3, 28], "conc"), box([0, 3, 3], [1.5, 38, 26], "gray"), box([0, 3, 2], [2, 39, 1.5], "steel"), box([0, 3, 28.5], [2, 39, 1.5], "steel"),
+            box([0, 41, 2], [2, 1.5, 28], "steel"), box([1.5, 20, 6], [1, 1.5, 20], "steel"), box([1.5, 3, 15.5], [0.6, 38, 1], "black"),
+            box([0, 44, 7], [1, 7, 17], "green"), text(sign, [1, 45, 8], "white", facing="x", depth=1, mirror="z"),
+            box([0, 53, 14], [3, 3, 4], "lgray"), box([3, 53.5, 14.5], [1, 2, 3], "black")]
+
+
+def downpipe(h):
+    return [box([1, 6, 6], [3, h - 6, 3], "gray"), box([1, 2, 6], [6, 4, 3], "gray")] + [box([0, y, 5.5], [1.5, 1.5, 4], "steel") for y in range(20, h, 48)] + \
+           [expr([0, 0, 0], [14, 9, 16], "y < 7*exp(-len(x-6,z-7.5)/4)*(0.7+0.6*noise(x/3,z/3))", "icicle", op="keep"),
+            line([6.5, 3, 7.5], [6.5, 0, 7.5], 0.9, "icicle")]
+
+
+def louvre(w=40):
+    return [box([0, 0, 0], [1.5, 22, w], "steel"), box([0.5, 2, 2], [1.5, 18, w - 4], "shutter")]
+
+
+def cage_ladder(h):
+    """Fixed ladder with safety hoops on a wall that looks towards +x; fits in one column of blocks."""
+    o = [box([3, 0, 4], [1, h, 1], "steel"), box([3, 0, 11], [1, h, 1], "steel")]
+    o += [box([3, y, 5], [1, 1, 6], "steel") for y in range(4, h, 5)]
+    o += [box([0, y, z], [3, 1, 1], "steel") for y in range(20, h, 48) for z in (4, 11)]
+    for y in range(44, h, 16):
+        o.append({"type": "cylinder", "base": [8.5, y, 8], "r": 7, "h": 1, "hollow": 1, "mat": "steel"})
+    o += [box([15, 44, 7.5], [1, h - 44, 1], "steel"), box([9.5, 44, 1], [1, h - 44, 1], "steel"), box([9.5, 44, 14], [1, h - 44, 1], "steel")]
+    return o
+
+
+def sides():
+    """The east and the back wall: fire doors, a caged ladder to the roof, downpipes with ice at their feet, louvres, and
+    what is left of a painted advertisement."""
+    hw = (TOP + 2 - G) * B                                      # wall height in bits
+    ex, sz = X2 + 1, Z2 + 1                                     # the column and the row the pieces stand in
+    v = Vox(tile=64)
+    for (x, z) in [(ex, z) for z in range(Z1, Z2 + 1)] + [(x, sz) for x in range(X1, X2 + 1)]:
+        top, n = terrain.column(x, z)
+        for y in range(G, TOP + 4):
+            v.set(x, y, z, "minecraft:snow_layer:%d" % (n - 1) if y == top and n else "minecraft:air")
+    v.flush("sides clear", updates=False)
+    # east wall
+    for z in (106, 118):
+        detail([ex, G, z], ground_bits(ex, z, 1, 2) + exit_door(), materials=M, name="exit", quiet=True, edit=True)
+    detail([ex, G, 123], ground_bits(ex, 123, 1, 1) + cage_ladder(hw + 14), materials=M, name="ladder", quiet=True, edit=True)
+    for z in (102, 125):
+        detail([ex, G, z], ground_bits(ex, z, 1, 1) + downpipe(hw - 8), materials=M, name="downpipe", quiet=True, edit=True)
+    for z in (103, 111, 119):
+        detail([ex, G + 8, z], louvre(), materials=M, name="louvre", quiet=True, edit=True)
+    for row, s in enumerate(("EVERYTHING UNDER", "ONE ROOF")):
+        w = text_width(s, 4)
+        z0 = 103 + (16 * B - w) // 2 // B
+        detail([ex, G + 6 - row * 2, z0], [text(s, [0, 4, 0], "paint", pixel=4, facing="x", depth=1, mirror="z")], materials=M, name="paint", quiet=True, edit=True)
+    # back wall: the same pieces turned to look south
+
+    def south(ops, w):
+        return [group(ops, rotate=[0, 90, 0], pivot=[0, 0, 0], move=[w, 0, 0])]
+
+    for x in (-50, 0, 50):
+        detail([x, G, sz], ground_bits(x, sz, 2, 1) + south(exit_door(), 32), materials=M, name="exit", quiet=True, edit=True)
+    for x in (-72, -24, 24, 72):
+        detail([x, G, sz], ground_bits(x, sz, 1, 1) + south(downpipe(hw - 8), 16), materials=M, name="downpipe", quiet=True, edit=True)
+    for x in (-62, -38, -12, 12, 36, 60):
+        detail([x, G + 8, sz], south(louvre(), 40), materials=M, name="louvre", quiet=True, edit=True)
+    print("  sides done")
+
+
+PARTS = {"shell": shell, "front": front, "lobby": lobby, "sign": sign, "roof": roof, "roofworks": roofworks, "sides": sides}
 
 if __name__ == "__main__":
     for n in (sys.argv[1:] or list(PARTS)):

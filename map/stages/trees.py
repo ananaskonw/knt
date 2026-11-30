@@ -17,7 +17,7 @@ M = mats({"birch": "minecraft:log:2", "oak": "minecraft:log2:1", "twig": "minecr
 TREES = [
     (-31, -33, 8.5, "birch"), (-29, -47, 7.0, "birch"), (31, -44, 9.0, "birch"), (32, -20, 6.5, "birch"), (-37, -10, 7.5, "birch"),
     (40, -10, 8.0, "oak"), (-42, 9, 7.0, "birch"), (-72, 9, 8.5, "birch"), (30, 9, 7.5, "birch"), (62, 9, 9.0, "oak"),
-    (-79, 99, 8.0, "birch"), (79, 99, 7.5, "birch"), (-79, 60, 9.0, "oak"), (79, 40, 8.0, "birch"), (-20, -62, 8.0, "birch"), (16, -62, 9.5, "oak"),
+    (-80, 88, 8.0, "birch"), (79, 99, 7.5, "birch"), (-79, 60, 9.0, "oak"), (79, 40, 8.0, "birch"), (-20, -62, 8.0, "birch"), (16, -62, 9.5, "oak"),
 ]
 
 
@@ -60,13 +60,20 @@ def tree(h, species, rng):
     return ops
 
 
-def build():
+def build(only=None, edit=False):
+    """only = [(x, z), ..] builds just those trees; the others keep their shape, the random sequence stays the same.
+    edit = keep what already stands in the blocks a tree touches."""
     rng = random.Random(SEED + 110)
+    n = 0
     for (x, z, h, species) in TREES:
+        model = tree(h * B, species, rng)
+        if only is not None and (x, z) not in only:
+            continue
         y = terrain.ground(x, z) if terrain.flat_dist(x, z) > 0 else G
-        ops = [{"type": "group", "ops": tree(h * B, species, rng), "move": [6 * B + 8, 0, 6 * B + 8]}]
-        detail([x - 6, y, z - 6], ops, materials=M, name="tree %s" % species, quiet=True)
-    print("  %d bare trees" % len(TREES))
+        ops = [{"type": "group", "ops": model, "move": [6 * B + 8, 0, 6 * B + 8]}]
+        detail([x - 6, y, z - 6], ops, materials=M, name="tree %s" % species, quiet=True, edit=edit)
+        n += 1
+    print("  %d bare trees" % n)
 
 
 if __name__ == "__main__":

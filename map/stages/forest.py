@@ -139,25 +139,22 @@ def fallen(v, x, y, z, rng):
     along_x = rng.random() < 0.5
     for i in range(n):
         px, pz = (x + i, z) if along_x else (x, z + i)
-        gy = terrain.ground(px, pz)
+        gy = terrain.ground(px, pz, planted=True)
         v.set(px, gy, pz, LOG_X if along_x else LOG_Z)
         v.keep(px, gy + 1, pz, layer(rng.randint(3, 6)))
 
 
 def blocked(x, z):
     """Keep clear: plowed surfaces with a margin, and the strip in front of the mall sign."""
-    if terrain.flat_dist(x, z) < 4.5:
+    if terrain.flat_dist(x, z, planted=True) < 4.5:
         return True
     return MALL[0] - 6 <= x <= MALL[2] + 6 and MALL[1] - 4 <= z <= MALL[3] + 8
 
 
-def build(reset=False):
+def scatter(v):
+    """Places every tree, boulder and log into v, always in the same order. Returns the counts per kind."""
     x1, z1, x2, z2 = TERRAIN
-    if reset:
-        clear([x1, G, z1], [x2, 160, z2])
-        terrain.build()
     rng = random.Random(SEED)
-    v = Vox()
     counts = {}
     cell = 5
     for cx in range(x1 // cell, x2 // cell):
@@ -169,14 +166,15 @@ def build(reset=False):
             bowl = terrain._bowl(x, z)
             if bowl > 92:
                 continue
-            fd = terrain.flat_dist(x, z)
+            fd = terrain.flat_dist(x, z, planted=True)
             dens = 0.62 + 0.3 * fbm(x / 40.0, z / 40.0, 2, 9)
             if fd < 14:
                 dens += 0.2           # a wall of trees along the road and the lots
             if bowl > 55:
                 dens *= 0.45          # far side of the hills
             roll = rnd(cx, cz, 3)
-            y = terrain.ground(x, z)
+            y = terrain.ground(x, z, planted=True)
+            v.item = (x, z)
             kind = None
             if roll < dens:
                 t = rnd(cx, cz, 4)
@@ -203,8 +201,61 @@ def build(reset=False):
                 sapling(v, x, y, z, rng)
             if kind:
                 counts[kind] = counts.get(kind, 0) + 1
+    return counts
+
+
+def build(reset=False):
+    x1, z1, x2, z2 = TERRAIN
+    if reset:
+        clear([x1, G, z1], [x2, 160, z2])
+        terrain.build()
+    v = Vox()
+    counts = scatter(v)
     print("forest:", counts, len(v.cells), "blocks")
     v.flush("forest")
+
+
+class Trace(Vox):
+    """A Vox that remembers which item wrote what, so single items can be taken out of the standing forest."""
+
+    def __init__(self):
+        Vox.__init__(self)
+        self.item = None
+        self.log = {}
+
+    def set(self, x, y, z, block):
+        Vox.set(self, x, y, z, block)
+        self.log.setdefault((x, y, z), []).append((self.item, True, block))
+
+    def keep(self, x, y, z, block):
+        Vox.keep(self, x, y, z, block)
+        self.log.setdefault((x, y, z), []).append((self.item, False, block))
+
+
+def remove(inside, name="forest removal"):
+    """Takes out every item rooted where inside(x, z) is true. The scatter is replayed, so the neighbours keep their
+    exact shape and get back the cells a removed tree had taken from them. Returns the removed roots."""
+    t = Trace()
+    scatter(t)
+    out, gone = Vox(), set()
+    for cell, writes in t.log.items():
+        if not any(inside(*w[0]) for w in writes):
+            continue
+        left = None
+        for item, is_set, block in writes:
+            if inside(*item):
+                gone.add(item)
+            elif is_set or left is None:
+                left = block
+        if left != t.cells[cell]:
+            out.set(cell[0], cell[1], cell[2], left or "minecraft:air")
+    for (x, z) in gone:              # the snow layer a trunk stood in
+        top, n = terrain.column(x, z, planted=True)
+        if n and out.cells.get((x, top, z)) == "minecraft:air":
+            out.set(x, top, z, layer(n))
+    print("forest: %d items out" % len(gone))
+    out.flush(name)
+    return gone
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ import functools
 import math
 import sys
 
-from common import (G, GAS_LOT, LOT, MALL, ROAD_HALF, TERRAIN, call, clear, fbm, rect_dist, smooth)
+from common import (G, GAS_LOT, LOT, MALL, ROAD_HALF, TERRAIN, YARD, call, clear, fbm, rect_dist, smooth)
 
 CX, CZ = 0, 20  # centre of the set
 FLATS = [
@@ -18,6 +18,9 @@ FLATS = [
     (-31, -8, -17, -ROAD_HALF),             # gas station driveways
     (17, -8, 31, -ROAD_HALF),
 ]
+# Dug out with straight sides after the forest was planted (yard.py). They are not part of FLATS: the slopes around
+# them stay as they were, and forest.py replays its scatter on the landscape before the cuts (planted=True).
+CUTS = [YARD]
 
 
 def _bowl(x, z):
@@ -35,10 +38,10 @@ def natural(x, z):
     return 100.0 + (h - 100.0) * (1 - smooth(86, 98, d))
 
 
-def flat_dist(x, z):
-    """Distance to the nearest plowed surface (0 on it)."""
+def flat_dist(x, z, planted=False):
+    """Distance to the nearest plowed surface (0 on it). planted = the landscape before the cuts."""
     d = max(0.0, abs(z) - ROAD_HALF)
-    for r in FLATS:
+    for r in (FLATS if planted else FLATS + CUTS):
         if d == 0:
             break
         d = min(d, rect_dist(x, z, r))
@@ -46,9 +49,9 @@ def flat_dist(x, z):
 
 
 @functools.lru_cache(maxsize=None)
-def height(x, z):
-    d = flat_dist(x, z)
-    if d == 0:
+def height(x, z, planted=False):
+    d = flat_dist(x, z, True)
+    if d == 0 or (not planted and any(rect_dist(x, z, r) == 0 for r in CUTS)):
         return float(G)
     n = natural(x, z)
     width = 6.0 + max(0.0, n - 101.3) * 1.25          # wider cut where the hills are high
@@ -56,9 +59,9 @@ def height(x, z):
     return G + (n - G) * smooth(0, width, d) + bank
 
 
-def column(x, z):
+def column(x, z, planted=False):
     """(top, layers): solid blocks fill y < top, then a snow layer of 1..7 eighths at y = top."""
-    h = height(x, z)
+    h = height(x, z, planted)
     top = int(math.floor(h + 1e-6))
     n = int((h - top) * 8 + 0.5)
     if n >= 8:
@@ -66,9 +69,9 @@ def column(x, z):
     return top, n
 
 
-def ground(x, z):
+def ground(x, z, planted=False):
     """First free y above the snow at this column (where something standing on the ground starts)."""
-    top, n = column(x, z)
+    top, n = column(x, z, planted)
     return top + (1 if n >= 5 else 0)
 
 
