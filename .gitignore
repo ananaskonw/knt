@@ -1,0 +1,38 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# kate
+*.kate-swp
+
+# other
+eclipse
+run
+
+# run directories and game output
+run-*
+logs
+crash-reports
+*.log
+
+# vscode / os
+.vscode
+.DS_Store
+
+# agent workspace
+.hoplite/
