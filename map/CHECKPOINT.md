@@ -60,7 +60,8 @@ Set for a Minecraft series, deep winter everywhere:
 | `lab.py` | built | Vault door in the antechamber, airlock, security lobby, corridor, shells of six rooms. Feet level y=52. |
 | `lab_rooms.py` | built | Wet lab, specimen hall, holding cells, control room, crew room, cryo plant. |
 | `portal.py` | built | Hall carved like the cave (about 50 s), balcony, gantry, the ring with its field, emitters, snow fan, particle command blocks. |
-| megamall parking and facade | todo | |
+| `parking.py` | built | Lot surface with stall lines in wind-swept lanes, snow layers, 24 lamp posts, 27 cars, cart corrals and strays, fence, entry with gates and the MEGA MALL pylon, quarantine checkpoint with tent and army truck. |
+| `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Only the lobby can be entered. |
 
 ## Places underground
 
