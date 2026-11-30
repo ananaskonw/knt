@@ -305,8 +305,7 @@ def tunnel():
         o.append(group(crystals(rng, rng.choice((2, 3, 4)), rng.uniform(0.4, 0.8)), move=[rng.uniform(bx + 30, n - 40), 0, rng.choice((rng.uniform(3, 20), rng.uniform(60, 70)))]))
     # the east end: shutter housing with the sign, beacon, notice, cartons
     o += [box([n - 8, 50, 2], [8, 12, 76], "gray"), box([n - 9, 51, 0], [9, 13, 2], "black"), box([n - 9, 51, 78], [9, 13, 2], "black"),
-          text("GATE HALL", [n - 9, 54, 22], "yellow", facing="x", depth=1), box([n - 12, 44, 4], [3, 4, 3], "amber"),
-          box([tx(1), 22, 0], [63, 18, 1], "yellow"), text("NO ENTRY DURING", [tx(1) + 2, 32, 1], "black"), text("GATE OPERATION", [tx(1) + 4, 25, 1], "black")]
+          text("GATE HALL", [n - 9, 54, 22], "yellow", facing="x", depth=1), box([n - 12, 44, 4], [3, 4, 3], "amber")]
     for i in range(6):
         w, h, d = rng.choice((10, 12, 14)), rng.choice((8, 10, 12)), rng.choice((8, 10))
         o.append(box([tx(2) + (i % 3) * 15 + rng.uniform(-1, 1), (i // 3) * 12, 79 - d - (6 if i // 3 else 0)], [w, h, d], "card"))
@@ -316,6 +315,9 @@ def tunnel():
           expr([0, 0, 0], [n, 64, 2], "noise(x/5,y/5)>0.78-0.3*smoothstep(30,0,y)-0.22*smoothstep(380,1000,x)", "rime", op="keep"),
           expr([0, 0, 78], [n, 64, 2], "noise(x/5,y/5,7)>0.78-0.3*smoothstep(30,0,y)-0.22*smoothstep(380,1000,x)", "rime", op="keep")]
     o.append(cut([n - 12, 1, 8], [12, 5, 64]))               # swept where the shutter comes down, so a man can pass under it
+    # the notice on the north wall goes on last, so the rime stops at its edge and it can be read
+    o += [cut([tx(1), 22, 0], [63, 18, 2]), box([tx(1), 22, 0], [63, 18, 1], "yellow"),
+          text("NO ENTRY DURING", [tx(1) + 2, 32, 1], "black"), text("GATE OPERATION", [tx(1) + 4, 25, 1], "black")]
     detail([TX1, B3, SZ1], o, materials=M, name="lift tunnel")
 
 
