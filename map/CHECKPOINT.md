@@ -22,7 +22,10 @@ Set for a Minecraft series, deep winter everywhere:
 - Mods in the build game: Chisels and Bits 14.33, Chisel 1.0.2.45, CTM 1.0.2.31, Blockbuster 2.7.1,
   McLib 2.4.3, Metamorph 1.4, Aperture 1.8.2, Minema 3.7, MCP Bridge (built from this repository).
   The world itself only needs the first three.
-- The save is `~/mc/saves/deepwinter`; `game.py pull` mirrors it to `map/world`.
+- The save is `~/mc/saves/deepwinter`; `game.py pull` mirrors it to `map/world`. A single-player world has no
+  `save-all` command, so `pull` and `save` wait for the game's own autosave (every 45 seconds) before copying.
+- `tools/sheet.py out.jpg cam:look ...` tiles several small screenshots into one picture: the cheapest way to check
+  a whole area. Model previews without the game window: `detail_build` with `dry_run` and `preview`.
 - Shell scripts and heredocs written by the agent are blocked in this workspace. Use Python files and
   `python3 -c`.
 - Tool output above about 2000 tokens is summarised, so print little and read files in small ranges.
@@ -47,8 +50,8 @@ Set for a Minecraft series, deep winter everywhere:
 
 ## Stages
 
-Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `station`, `store`,
-`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `mall`. Most scripts take part names
+Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `trees`, `station`, `store`,
+`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`. Most scripts take part names
 as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`) must be followed
 by the stages that dress the same space.
 
@@ -58,6 +61,7 @@ by the stages that dress the same space.
 | `forest.py` | built | About 1400 spruces, 320 pines, dead trees, saplings, boulders, fallen logs. Normal blocks. |
 | `road.py` | built | Asphalt (`chisel:basalt:7`), bit-level paint, snow crust with wheel tracks for x=-128..128, slush strips. |
 | `roadside.py` | built | Power line on 16 poles (two broken) on the south verge, street lamps, signs, marker posts, guard rail with a car through it, bus shelter, jackknifed truck in the east, road block in the west. |
+| `trees.py` | built | 16 bare birches and oaks built from bits near the station, the road and the mall, snow on every branch. `trees.tree(h, species, rng)` is reused by other stages. |
 | `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon, pad markings, tank vents, air tower, car at pump 2, wheel ruts and footprints. |
 | `store.py` | built | Store envelope, windows (smashed, boarded, cracked), entrance, fascia sign, roof units, yard props. |
 | `interior.py` | built | Drop ceiling, coolers, gondolas, counter, debris, snow blown in, the hole and the blood, back rooms. |
@@ -67,6 +71,8 @@ by the stages that dress the same space.
 | `lab_rooms.py` | built | Wet lab, specimen hall, holding cells, control room, crew room, cryo plant. |
 | `portal.py` | built | Hall carved like the cave (about 50 s), balcony, gantry, the ring with its field, emitters, snow fan, particle command blocks. |
 | `parking.py` | built | Lot surface with stall lines in wind-swept lanes, snow layers, 24 lamp posts, 27 cars, cart corrals and strays, fence, entry with gates and the MEGA MALL pylon, quarantine checkpoint with tent and army truck. |
+| `vehicles.py` | library | Bit models used by other stages: city bus, ambulance, stretcher, news van, taxi, snow plough. Run it alone to render previews of them without touching the world. |
+| `parking_extra.py` | built | Run after `parking.py`. 16 kerbed islands at the row ends with row signs (A1..D4), shrubs, bins and bare trees; 26 more parked cars, thick near the mall; the evacuation that stopped: bus 7 at its stop with luggage, ambulance with stretcher, body bags and a wheelchair by the tent, news van with dish and fallen camera, taxi, snow plough and its pile in the south-west corner; the 20 block Christmas tree at x=-38, z=90 (glowstone inside); dropped luggage, bags, cones, papers. |
 | `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Only the lobby can be entered. |
 
 ## Places underground
@@ -106,15 +112,14 @@ by the stages that dress the same space.
 
 Ordered by how much it would show on camera.
 
-1. Gate field: the veil is stained glass, whose block borders show as a grid. A borderless Chisel glass
-   (`chisel:glassdyedpurple`, check its variants with `catalog.py`) or a denser swirl would look less like glass.
-2. The laboratory lobby is sparse for its size: add a reception counter, seats, a wall of monitors, more debris.
+1. Gate field: reworked once (denser swirl); look at it again close up and decide whether the remaining stained
+   glass should become a borderless Chisel glass (`chisel:glassdyedpurple`, check its variants with `catalog.py`).
+2. Done: the laboratory lobby has its reception counter, seats, monitors and debris.
 3. Wet lab and crew room were built but not yet looked at closely. Check them by eye.
 4. Mall: only the entrance lobby exists behind the facade. Side and back walls are plain panels; a loading
    dock on the west side and a few roof details would help long shots.
-5. Road: cracks and patches in the asphalt (thin `paint` lines with `edit`), more variety in the wind crust.
-6. Forest trees are normal blocks. A handful of bare birches built from bits near the station and the lot
-   would make close-ups richer.
+5. Done: cracks and patches in the road asphalt. More variety in the wind crust is still possible.
+6. Done: bare birches and oaks from bits (`trees.py`), also on the parking islands.
 7. Animation: nothing is recorded yet. Blockbuster 2.7.1, Aperture and Minema are installed in the build
    game, so actors (`bb_record_create`, `bb_scene_build`) and camera paths can be added through MCP Bridge.
 8. MCP Bridge itself: the `only` filter should treat `minecraft:stone` and `minecraft:stone:0` as the same
