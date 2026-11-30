@@ -55,9 +55,42 @@ Set for a Minecraft series, deep winter everywhere:
 | `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon. |
 | `store.py` | built | Store envelope, windows (smashed, boarded, cracked), entrance, fascia sign, roof units, yard props. |
 | `interior.py` | built | Drop ceiling, coolers, gondolas, counter, debris, snow blown in, the hole and the blood, back rooms. |
-| shaft and cave | todo | |
-| laboratory and portal | todo | |
+| `cave.py` | built | Shaft (with a real ladder at x=8, z=-47) and cave carved at bit resolution from a chain of capsules; rock strata painted. About 80 s. |
+| `cave_dress.py` | built | Floor fill, dripstone, ice gallery with the lit pond and the thing in the ice, mine timbers, claw marks, crystal grotto with the crack and bridge, cables, camp, blood trail. |
+| `lab.py` | built | Vault door in the antechamber, airlock, security lobby, corridor, shells of six rooms. Feet level y=52. |
+| `lab_rooms.py` | built | Wet lab, specimen hall, holding cells, control room, crew room, cryo plant. |
+| `portal.py` | built | Hall carved like the cave (about 50 s), balcony, gantry, the ring with its field, emitters, snow fan, particle command blocks. |
 | megamall parking and facade | todo | |
+
+## Places underground
+
+| Place | Where (x, y, z) |
+|---|---|
+| Bottom of the shaft, camp | 9, 60, -45 |
+| Ice gallery | -9, 56, -27 |
+| Squeeze under the road | -7, 55, -2 |
+| Crystal grotto, crack and bridge | 5, 53, 7 |
+| Vault door | 22, 52, 25 |
+| Lobby | 22, 52, 46 |
+| Corridor | x=20..24, z=54..96 |
+| Rooms west: lab 1, specimens, holding | x=8..18, z=56..95 |
+| Rooms east: control, crew, cryo plant | x=26..36, z=56..95 |
+| Portal hall, balcony | 22, 52, 105 |
+| Ring centre | 22.5, 53.5, 124.5, hall floor y=44 |
+
+## Things to know
+
+- `detail_build` with `only` needs the meta spelled out for blocks read from the world: `"only": "minecraft:stone:0"`
+  matches, `"minecraft:stone"` does not.
+- Text made with the `sprite` shape reads correctly from the south (facing z) or from the west (facing x). For the
+  other two directions add `mirror`.
+- A line or path thinner than radius 0.75 loses cells unless it runs through cell centres (x.5 coordinates).
+- Chiseled blocks do not emit light, whatever bits they hold. Light comes from normal blocks: sea lanterns
+  (ceiling panels, under the pond ice, inside crystal clusters, inside the ring's field), end rods, a redstone torch.
+- A chiseled block only stops light when it is completely filled. Walls and roofs that must be dark inside are full.
+- Chisel generates marble and limestone in the stone of new chunks; the pale patches in cave walls are that.
+- Particles at the ring come from three repeating command blocks at 21..23, 40, 119, powered by redstone blocks at
+  z=118. Remove those to stop the effect.
 
 ## Texture notes (Chisel, meta numbers left to right in `catalog.py` shots)
 
