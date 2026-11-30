@@ -1,9 +1,14 @@
 package com.serial.mcpbridge.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.ViewFrustum;
+import net.minecraft.client.renderer.chunk.CompiledChunk;
+import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -17,6 +22,7 @@ import java.util.concurrent.CompletableFuture;
 public final class ClientCapture {
     private static final ClientCapture INSTANCE = new ClientCapture();
     private static volatile Req pending;
+    private static int repair;   // render frames until the chunks around the player are checked after a capture
 
     private ClientCapture() {}
 
@@ -75,10 +81,31 @@ public final class ClientCapture {
         return Minecraft.getMinecraft().gameSettings.renderDistanceChunks;
     }
 
+    /**
+     * Vanilla rebuilds a render chunk only when chunk data arrives for it. A camera that travels far inside the
+     * loaded area moves render chunks to new positions without any data arriving, and they stay empty: whole
+     * rows of the world are missing from the picture. This marks those chunks for a rebuild.
+     */
+    private static void refreshMovedChunks(Minecraft mc) {
+        try {
+            ViewFrustum vf = ObfuscationReflectionHelper.getPrivateValue(RenderGlobal.class, mc.renderGlobal,
+                    "viewFrustum", "field_175008_n");
+            if (vf == null || vf.renderChunks == null) return;
+            for (RenderChunk rc : vf.renderChunks) {
+                if (rc.getCompiledChunk() == CompiledChunk.DUMMY && !rc.needsUpdate()) rc.setNeedsUpdate(false);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     @SubscribeEvent
     public void onRender(TickEvent.RenderTickEvent e) {
         Req r = pending;
-        if (r == null) return;
+        if (r == null) {
+            // the first frame after a capture has put the render chunks back around the player
+            if (e.phase == TickEvent.Phase.END && repair > 0 && --repair == 0) refreshMovedChunks(Minecraft.getMinecraft());
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         try {
             if (e.phase == TickEvent.Phase.START) {
@@ -87,6 +114,7 @@ public final class ClientCapture {
                 if (mc.currentScreen != null && mc.currentScreen.doesGuiPauseGame()) mc.displayGuiScreen(null);
             } else if (r.started) {
                 r.frames++;
+                if (r.frames == 1 && r.cam != null) refreshMovedChunks(mc);
                 long el = System.currentTimeMillis() - r.start;
                 boolean ready = r.frames >= 5 && el >= r.minMs && mc.renderGlobal.hasNoChunkUpdates();
                 if (ready || el >= r.maxMs) {
@@ -135,6 +163,7 @@ public final class ClientCapture {
         if (r.cam != null) {
             mc.setRenderViewEntity(r.prevView != null && r.prevView != r.cam ? r.prevView : mc.player);
             if (mc.player != null) mc.player.setInvisible(r.prevInvis);
+            repair = 2;
         }
         r.started = false;
     }

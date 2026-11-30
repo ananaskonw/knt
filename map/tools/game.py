@@ -7,7 +7,7 @@
   game.py wait [s]  wait until MCP Bridge answers (default 540 s)
   game.py stop      save, quit the world, close the game
   game.py status
-  game.py save      flush the world to disk
+  game.py save      wait until the game has written the world to disk (its autosave, every 45 s)
   game.py pull      copy the save from the game folder into map/world (do this before a git checkpoint)
   game.py push      copy map/world into the game folder (the game must be stopped)
   game.py bridge    rebuild MCP Bridge when its sources changed and install the jar (--force rebuilds always)
@@ -189,13 +189,13 @@ def setup():
 
 
 def wait(seconds=540):
-    end = time.time() + seconds
+    start, end = time.time(), time.time() + seconds
     while time.time() < end:
         h = mcp.health()
         if h:
             print("ready:", h)
             return True
-        if not game_pids():
+        if not game_pids() and time.time() - start > 30:   # the launcher needs a moment to spawn the game
             print("the game process is gone; see", os.path.join(MC_DIR, "game.log"))
             return False
         time.sleep(5)
@@ -231,8 +231,7 @@ def start(block):
 def stop():
     if mcp.health():
         try:
-            mcp.call("run_command", {"command": "save-all flush"}, check=False)
-            mcp.call("game_quit", {"shutdown": True}, check=False)
+            mcp.call("game_quit", {"shutdown": True}, check=False)   # saves the world on the way out
         except Exception as e:  # the connection drops while the game closes
             print("quit:", e)
         for _ in range(45):
@@ -273,16 +272,24 @@ def mirror(src, dst):
             shutil.copy2(s, d)
 
 
+def flush_save(timeout=150):
+    """Waits for the next autosave. A single-player world has no save-all command; it saves every 900 ticks."""
+    if not mcp.health():
+        return True
+    level, t0 = os.path.join(SAVE_DIR, "level.dat"), time.time()
+    while time.time() - t0 < timeout:
+        if os.path.getmtime(level) > t0:
+            time.sleep(5)   # chunk files are written by a background thread
+            print("world saved after %.0f s" % (time.time() - t0))
+            return True
+        time.sleep(1)
+    print("no autosave within %d s; the copy may miss the newest changes" % timeout)
+    return False
+
+
 def pull():
-    running = bool(mcp.health())
-    if running:
-        mcp.call("run_commands", {"commands": ["save-off", "save-all flush"]}, check=False)
-        time.sleep(2)
-    try:
-        mirror(SAVE_DIR, WORLD_DIR)
-    finally:
-        if running:
-            mcp.call("run_command", {"command": "save-on"}, check=False)
+    flush_save()
+    mirror(SAVE_DIR, WORLD_DIR)
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(WORLD_DIR) for f in fs)
     print("map/world updated: %.1f MB" % (size / 1e6))
 
@@ -313,7 +320,7 @@ def main(argv):
     elif cmd == "status":
         status()
     elif cmd == "save":
-        print(mcp.call("run_command", {"command": "save-all flush"}))
+        return 0 if flush_save() else 1
     elif cmd == "pull":
         pull()
     elif cmd == "push":
