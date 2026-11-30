@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Takes the picture set in map/shots: the same views every time, so progress can be compared.
+
+usage: shots.py [name ...]        without names: all views
+The snowy dusk view turns the weather on for a moment and removes the snow that settles meanwhile.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "stages"))
+os.environ.setdefault("SHOTS", os.path.join(os.path.dirname(HERE), "shots"))
+from common import call, cmd, shot  # noqa: E402
+
+# name: (camera, look_at, fov, mode)   mode: day, dusk (snowfall at dusk), dark (as lit underground)
+VIEWS = {
+    "00_station_dusk": ([14, 103, -4], [-4, 102.5, -32], 85, "dusk"),
+    "01_forecourt": ([-22, 104.5, -3], [-2, 101.5, -30], 80, "day"),
+    "02_store_inside": ([-1.5, 102.6, -39.6], [8, 100.6, -46], 80, "day"),
+    "03_hole_behind_counter": ([6.6, 102.8, -42.6], [10.5, 100.3, -45.5], 80, "day"),
+    "04_ice_gallery": ([-3.5, 58.6, -31.5], [-10, 57, -26.5], 85, "dark"),
+    "05_crystal_grotto": ([0.2, 55.2, 2.6], [6.5, 53.2, 8], 85, "dark"),
+    "06_lab_corridor": ([22, 54.5, 56], [22, 53.2, 90], 80, "dark"),
+    "08_portal": ([22.5, 54.6, 104.5], [22.5, 53.5, 124], 90, "dark"),
+    "09_megamall": ([-8, 104, 68], [0, 107, 101], 85, "day"),
+    "10_parking_overview": ([-30, 112, 22], [5, 100, 62], 75, "day"),
+    "11_road": ([-58, 102.5, 3], [-46, 101.5, 10], 75, "day"),
+}
+
+SNOW_FREE = ([-128, 100, -6], [127, 100, 6]), ([-34, 100, -58], [34, 108, -7]), ([-12, 100, 6], [30, 113, 12])
+
+
+def main(names):
+    for name in names or list(VIEWS):
+        cam, look, fov, mode = VIEWS[name]
+        if mode == "dusk":
+            cmd("time set 12600", "weather rain 100000")
+            call("wait", {"seconds": 4})
+        print(shot(name, cam, look, width=1280, fov=fov, settle=6000))
+        if mode == "dusk":
+            cmd("weather clear 1000000", "time set 9000")
+            for a, b in SNOW_FREE:
+                call("replace_blocks", {"from": a, "to": b, "map": {"minecraft:snow_layer": "minecraft:air"}})
+            print("  weather cleared; re-run stages/parking.py to put the lot's bare lanes back")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

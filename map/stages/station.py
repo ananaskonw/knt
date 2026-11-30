@@ -3,10 +3,11 @@
 Run: python3 station.py [part ...]     parts: lot canopy pylon props tracks (default: all)
 The store building is store.py, its inside interior.py.
 """
+import math
 import random
 import sys
 
-from common import G, GAS_LOT, SEED, STORE, clear, detail, fill
+from common import G, GAS_LOT, SEED, STORE, call, clear, detail, fill
 from kit import B, box, cut, cyl, expr, group, line, mats, path, sphere, text, text_width
 
 LX, LZ = GAS_LOT[0], GAS_LOT[1]                  # lot origin block
@@ -233,7 +234,94 @@ def pylon():
     detail([ox, G, oz], ops, materials=mats(), name="pylon")
 
 
-PARTS = {"lot": lot, "canopy": canopy, "pylon": pylon}
+def extras():
+    """Pad markings and stains, tank covers and vents, the air tower, lot lamps, a car left at the pumps."""
+    rng = random.Random(SEED + 35)
+    # joints, oil and tank lids are painted into the top of the pad blocks
+    px1, pz1 = CAN[0] - 1, CAN[1] - 1
+    w, d = (CAN[2] - CAN[0] + 3) * B, (CAN[3] - CAN[1] + 3) * B
+    ops = []
+    for i in range(0, w, 64):
+        ops.append({"type": "box", "op": "paint", "at": [i, 15, 0], "size": [1, 1, d], "mat": "gray"})
+    for k in range(0, d, 64):
+        ops.append({"type": "box", "op": "paint", "at": [0, 15, k], "size": [w, 1, 1], "mat": "gray"})
+    ops.append({"type": "expr", "op": "paint", "at": [0, 15, 0], "size": [w, 1, d], "mat": "black",
+                "inside": "noise(x/9,z/9) > 0.74 && min(abs(z-%d),abs(z-%d)) < 40" % (bz(-20.5), bz(-26.5))})
+    ops.append({"type": "expr", "op": "paint", "at": [0, 15, 0], "size": [w, 1, d], "mat": "minecraft:concrete_powder:7",
+                "inside": "noise(x/23,z/7+9) > 0.68"})
+    for i, col in enumerate(("red", "blue", "yellow", "green")):
+        ops.append({"type": "cylinder", "op": "paint", "base": [26 + i * 22, 15, d - 30], "axis": "y", "r": 6, "h": 1, "mat": "gray"})
+        ops.append({"type": "cylinder", "op": "paint", "base": [26 + i * 22, 15, d - 30], "axis": "y", "r": 4, "h": 1, "mat": col})
+    ops.append({"type": "box", "op": "paint", "at": [w // 2 - 12, 15, d // 2 - 5], "size": [24, 1, 10], "mat": {"stripes": ["gray", "black"], "axis": "x", "size": 2}})
+    detail([px1, G - 1, pz1], ops, materials=mats(), edit=True, name="pad markings")
+    # tank vents by the west edge, air tower by the east edge
+    v = [box([0, 0, 0], [30, 4, 8], "conc")]
+    for i in range(3):
+        v += [cyl([5 + i * 10, 4, 4], 1.4, 50 + i * 4, "steel"), cyl([5 + i * 10, 54 + i * 4, 4], 2.6, 3, "gray"), box([3.5 + i * 10, 20, 2.4], [3, 4, 0.6], ("red", "blue", "yellow")[i])]
+    v.append(expr([-4, 0, -4], [38, 10, 16], "y < 6+3*noise(x/7,z/7)", "snow", op="keep"))
+    detail([GAS_LOT[0] + 1, G, -42], v, materials=mats(), name="tank vents")
+    air = [box([0, 0, 0], [10, 26, 8], "lblue"), box([-1, 26, -1], [12, 3, 10], "blue"), box([1, 14, 8], [8, 8, 0.6], "black"), cyl([5, 8, 8], 2.2, 1, "steel", axis="z"),
+           path([[2.5, 12, 8.5], [-3.5, 4, 11.5], [-9.5, 1, 9.5], [-12.5, 1, 3.5]], r=0.8, mat="rubber", smooth=True), text("AIR", [0.5, 27.2, 9], "white", pixel=1, depth=0.7),
+           expr([-1, 29, -1], [12, 6, 10], "y < 2+3*noise(x/4,z/4)", "snow")]
+    detail([GAS_LOT[2] - 3, G, -36], [group(air, move=[14, 0, 10])], materials=mats(), name="air tower")
+    # a hatchback left at pump 2 with the nozzle still in the filler, driver's door open
+    from parking import M as PM, car, lamp
+    cops, ln, wd = car("hatch", "green", rng, snow=0, door=True)
+    cx, cz = -7.4, -20.6
+    ox, oz = int(cx) - 4, int(cz) - 3
+    model = [group(cops, move=[(cx - ox) * B - ln / 2.0, 0, (cz - oz) * B - wd / 2.0]),
+             path([[(cx - ox) * B + ln / 2.0 - 10.5, 9.5, (cz - oz) * B - wd / 2.0 - 0.5], [(cx - ox) * B + ln / 2.0 - 14.5, 3, (cz - oz) * B - wd / 2.0 - 12.5],
+                   [(-5.1 - ox) * B + 3.5, 14, (-22.7 - oz) * B + 2.5]], r=0.8, mat="rubber", smooth=True)]
+    detail([ox, G, oz], model, materials=PM, name="car at the pump")
+    # two lot lamps, one alive
+    lit = []
+    for (lx, lz, state) in ((-30, -52, "dead"), (30, -50, "ok")):
+        detail([lx - 6, G, lz - 6], [group([lamp(state, rng)], move=[6 * B + 8, 0, 6 * B + 8])], materials=PM, name="lot lamp", quiet=True)
+        if state == "ok":
+            lit += [{"x": lx - 2, "y": G + 9, "z": lz, "block": "minecraft:end_rod:0"}, {"x": lx + 1, "y": G + 9, "z": lz, "block": "minecraft:end_rod:0"}]
+    call("set_blocks", {"blocks": lit})
+
+
+def prints(points, stride=11, depth=3, seed=0):
+    """Footprints along a polyline given in model bits (x, z): cut ops, left and right alternating."""
+    rng = random.Random(SEED + 36 + seed)
+    ops = []
+    k = 0
+    for (ax, az), (bx_, bz_) in zip(points, points[1:]):
+        ln = math.hypot(bx_ - ax, bz_ - az)
+        n = max(1, int(ln / stride))
+        ang = math.degrees(math.atan2(bz_ - az, bx_ - ax))
+        for i in range(n):
+            t = (i + 0.5) / n
+            side = 1 if k % 2 else -1
+            px = ax + (bx_ - ax) * t - side * 2.6 * math.sin(math.radians(ang)) + rng.uniform(-0.6, 0.6)
+            pz = az + (bz_ - az) * t + side * 2.6 * math.cos(math.radians(ang)) + rng.uniform(-0.6, 0.6)
+            ops.append({"type": "box", "op": "cut", "at": [px - 3, 1, pz - 1.5], "size": [6, 14, 3], "round": 1, "rotate": ang, "clip": [-4, -1, -3, 4, depth + 20, 3]})
+            k += 1
+    return ops
+
+
+def tracks():
+    """Wheel ruts from the west driveway to the pumps and footprints across the lot snow."""
+    x1, z1 = GAS_LOT[0], GAS_LOT[1]
+
+    def L(x, z):
+        return ((x - x1) * B, (z - z1) * B)
+
+    ops = []
+    for off in (-0.8, 0.8):
+        pts = [(-24 + off, -6.5), (-24.5 + off, -11), (-22 + off * 0.8, -16), (-17, -20.6 + off), (-11, -20.6 + off)]
+        ops.append({"type": "path", "op": "cut", "points": [[L(x, z)[0], 2.5, L(x, z)[1]] for (x, z) in pts], "r": 2.6, "smooth": True})
+    # from the car to the door, from the road to the door, and one line running for the trees in the east
+    walks = [[(-6.0, -22.6), (-4.0, -28.0), (-1.0, -33.0), (1.2, -37.4)], [(12.0, -7.5), (9.0, -13.0), (6.0, -30.5), (2.2, -37.3)], [(1.8, -37.2), (10.0, -34.0), (22.0, -33.0), (33.0, -29.5)]]
+    for i, w in enumerate(walks):
+        ops += prints([L(x, z) for (x, z) in w], stride=10 if i < 2 else 15, seed=i)
+    detail([x1, G, z1], ops, materials=mats(), edit=True, name="tracks")
+    # where the runner fell: a red scarf in the snow at the edge of the lot
+    detail([32, G, -31], [path([[2.5, 8, 4.5], [8.5, 9, 7.5], [14.5, 8.5, 5.5], [20.5, 9.5, 9.5]], r=1.1, mat="red", smooth=True)], materials=mats(), name="scarf")
+
+
+PARTS = {"lot": lot, "canopy": canopy, "pylon": pylon, "extras": extras, "tracks": tracks}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(PARTS)

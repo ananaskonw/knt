@@ -1,8 +1,13 @@
 # Deep Winter: map for the series
 
-A Minecraft 1.12.2 (Forge) set: an abandoned gas station on a snowed-in road, a megamall parking lot across
-the road, forest and hills around, and under the station a shaft into a cave that leads to a laboratory with
-a portal. Fine detail is built with Chisels and Bits (16 bits per block), using vanilla and Chisel textures.
+A Minecraft 1.12.2 (Forge) set. An abandoned POLAR gas station on a snowed-in road, the sealed-off megamall and
+its parking lot across the road, forest and hills around. Behind the station's counter a hole drops into a cave;
+the cave leads to the BOREAS laboratory, and the laboratory ends in a hall with an open gate that the cold comes
+out of. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
+
+![Station at dusk](shots/00_station_dusk.jpg)
+
+More pictures are in `map/shots`.
 
 ## Playing the map
 
@@ -13,29 +18,67 @@ a portal. Fine detail is built with Chisels and Bits (16 bits per block), using 
    - CTM MC1.12.2-1.0.2.31
 3. Copy `map/world` into `.minecraft/saves/` (rename the folder as you like) and open it in single player.
 
-Cheats are on, the game mode is creative. The game rules are set for filming: no daylight or weather
-cycle, no mob spawning, no fire spread, `randomTickSpeed 0` so snow and ice stay as built.
-See `CHECKPOINT.md` for places, coordinates and useful commands.
+Cheats are on, the game mode is creative. Game rules are set for filming: no daylight or weather cycle, no mob
+spawning, no fire spread, no drops, `randomTickSpeed 0` so snow and ice stay as built.
+
+## Places
+
+| Place | Command |
+|---|---|
+| Road, facing the station | `/tp -18 100 2` |
+| Under the canopy | `/tp 0 100 -22` |
+| Store, at the door | `/tp 1 100 -40` |
+| Behind the counter, at the hole | `/tp 6 100 -43` |
+| Bottom of the shaft | `/tp 9 61 -43` |
+| Ice gallery | `/tp -5 57 -30` |
+| Crystal grotto | `/tp 1 54 4` |
+| Vault door | `/tp 22 53 22` |
+| Laboratory lobby | `/tp 22 52 42` |
+| Corridor | `/tp 22 52 60` |
+| Gate hall, balcony | `/tp 22 52 105` |
+| Gate hall, floor | `/tp 12 44 118` |
+| Parking lot | `/tp -8 100 68` |
+| Mall entrance | `/tp 0 100 96` |
+| Truck across the road (east end) | `/tp 135 100 0` |
+| Road block (west end) | `/tp -150 100 0` |
+
+The shaft has a real ladder on its north side (x=8, z=-47), so it can be climbed.
+
+## Filming notes
+
+- Snowfall: `/weather rain`. The biome is cold taiga, so it snows. Snow then also settles on bare asphalt within
+  minutes and stays. Film those shots last, or put the surfaces back afterwards with
+  `/fill -128 100 -6 127 100 6 air 0 replace snow_layer` (road) and by re-running `parking.py` (lot),
+  or simply copy `map/world` again.
+- Dusk as in the picture: `/time set 12600`. Night: `/time set 18000`.
+- Lights that work at night: two canopy fixtures, two fixtures in the store, one lot lamp at the station, street
+  lamps at the entries, eight lamp heads on the mall lot, the flood lamp at the checkpoint, one panel in the mall
+  lobby. Underground: the pond in the ice gallery, the crystals, lamps in the approach tunnel, ceiling panels in
+  the laboratory, the gate.
+- The laboratory and the cave are dark on purpose. For building or scouting: `/effect @p night_vision 100000 0 true`.
+- Particles at the gate come from three command blocks under the hall floor (21..23, 40, 119). They run while the
+  redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,
+  `/fill 21 40 118 23 40 118 redstone_block` starts them again.
+- With MCP Bridge, `film_client_settings` sets fog for a shot (`fog_density 0.02` is a light winter haze).
 
 ## How it is built
 
-Everything is placed through MCP Bridge by the scripts in `map/stages`. The scripts are deterministic and
-can be re-run; each one clears its own volume first. `map/world` is the resulting save.
+Everything is placed through MCP Bridge by the scripts in `map/stages`. They are deterministic and can be re-run.
+`map/world` is the resulting save.
 
 | Path | What |
 |---|---|
 | `map/tools/game.py` | Sets up and runs a headless game (Xvfb, software OpenGL) with MCP Bridge inside. |
 | `map/tools/mcp.py` | Small MCP client, usable as a library and from the shell. |
 | `map/tools/catalog.py` | Photographs every variant of given block families, to pick textures. |
-| `map/stages/common.py` | Layout constants and helpers (`detail`, `Vox`, `shot`, noise). |
-| `map/stages/*.py` | One script per stage, see `CHECKPOINT.md`. |
-| `map/shots/` | Progress screenshots. |
+| `map/stages/common.py`, `kit.py` | Layout constants and helpers: `detail`, `Vox`, `shot`, noise, op builders, pixel font. |
+| `map/stages/*.py` | One script per stage, listed in `CHECKPOINT.md` in build order. |
 
 To continue the work on a fresh machine:
 
 ```
 python3 map/tools/game.py setup      # packages, launcher, Forge client, mods, MCP Bridge jar, save
 python3 map/tools/game.py start --wait
-python3 map/stages/<stage>.py
+python3 map/stages/<stage>.py [part ...]
 python3 map/tools/game.py pull       # copies the save back to map/world before a commit
 ```

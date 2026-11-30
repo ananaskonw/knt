@@ -38,21 +38,27 @@ Set for a Minecraft series, deep winter everywhere:
 |---|---|
 | Road | runs east-west, centre line z=0, asphalt z=-6..6 |
 | Gas station lot | x=-34..34, z=-58..-7 (north of the road) |
-| Store building | x=-12..12, z=-52..-38, entrance on the south side |
+| Store building | x=-12..12, z=-54..-38, entrance on the south side |
 | Shaft behind the counter | x=7..10, z=-47..-44, down to the cave |
 | Megamall parking | x=-76..76, z=13..96 (south of the road) |
 | Megamall shell | x=-76..76, z=101..126 |
-| Laboratory | under the parking and the mall, floor near y=50 |
+| Laboratory | under the parking and the mall, feet level y=52, gate hall floor y=44 |
 | Generated landscape | x=-232..232, z=-192..232, hills ring up to y=121 |
 
 ## Stages
+
+Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `station`, `store`,
+`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `mall`. Most scripts take part names
+as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`) must be followed
+by the stages that dress the same space.
 
 | Script | State | Notes |
 |---|---|---|
 | `terrain.py` | built | Snow surface with snow layers, hills ring, plowed flats and berms. `terrain.height(x, z)`. |
 | `forest.py` | built | About 1400 spruces, 320 pines, dead trees, saplings, boulders, fallen logs. Normal blocks. |
 | `road.py` | built | Asphalt (`chisel:basalt:7`), bit-level paint, snow crust with wheel tracks for x=-128..128, slush strips. |
-| `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon. |
+| `roadside.py` | built | Power line on 16 poles (two broken) on the south verge, street lamps, signs, marker posts, guard rail with a car through it, bus shelter, jackknifed truck in the east, road block in the west. |
+| `station.py` | built | Lot snow sheet, canopy with fascia, icicles and snow load, 4 islands, 8 pumps (3 and 6 wrecked), price pylon, pad markings, tank vents, air tower, car at pump 2, wheel ruts and footprints. |
 | `store.py` | built | Store envelope, windows (smashed, boarded, cracked), entrance, fascia sign, roof units, yard props. |
 | `interior.py` | built | Drop ceiling, coolers, gondolas, counter, debris, snow blown in, the hole and the blood, back rooms. |
 | `cave.py` | built | Shaft (with a real ladder at x=8, z=-47) and cave carved at bit resolution from a chain of capsules; rock strata painted. About 80 s. |
@@ -92,6 +98,27 @@ Set for a Minecraft series, deep winter everywhere:
 - Chisel generates marble and limestone in the stone of new chunks; the pale patches in cave walls are that.
 - Particles at the ring come from three repeating command blocks at 21..23, 40, 119, powered by redstone blocks at
   z=118. Remove those to stop the effect.
+- Never leave `/weather rain` on while building: in this biome snow layers settle on every bare top surface
+  within minutes. After a snowy screenshot, clear the weather and remove the new layers from the road and the
+  station lot with `replace_blocks` (`minecraft:snow_layer` to air at y=100), and re-run `parking.py`.
+
+## What could still be improved
+
+Ordered by how much it would show on camera.
+
+1. Gate field: the veil is stained glass, whose block borders show as a grid. A borderless Chisel glass
+   (`chisel:glassdyedpurple`, check its variants with `catalog.py`) or a denser swirl would look less like glass.
+2. The laboratory lobby is sparse for its size: add a reception counter, seats, a wall of monitors, more debris.
+3. Wet lab and crew room were built but not yet looked at closely. Check them by eye.
+4. Mall: only the entrance lobby exists behind the facade. Side and back walls are plain panels; a loading
+   dock on the west side and a few roof details would help long shots.
+5. Road: cracks and patches in the asphalt (thin `paint` lines with `edit`), more variety in the wind crust.
+6. Forest trees are normal blocks. A handful of bare birches built from bits near the station and the lot
+   would make close-ups richer.
+7. Animation: nothing is recorded yet. Blockbuster 2.7.1, Aperture and Minema are installed in the build
+   game, so actors (`bb_record_create`, `bb_scene_build`) and camera paths can be added through MCP Bridge.
+8. MCP Bridge itself: the `only` filter should treat `minecraft:stone` and `minecraft:stone:0` as the same
+   material.
 
 ## Texture notes (Chisel, meta numbers left to right in `catalog.py` shots)
 
