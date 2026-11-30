@@ -1,6 +1,7 @@
 package com.serial.mcpbridge.detail;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,8 @@ public final class Palette {
 
     private final List<Entry> list = new ArrayList<>();
     private final Map<String, Short> index = new HashMap<>();
+    /** Ids by resolved game object and tint, so every spelling of one block state gets the same id. */
+    private final Map<List<Object>, Short> resolved = new HashMap<>();
     private final Resolver resolver;
 
     public Palette(Resolver resolver) {
@@ -43,12 +46,21 @@ public final class Palette {
         String key = tinted ? block + '#' + color : block;
         Short id = index.get(key);
         if (id != null) return id;
+        Object data = resolver != null ? resolver.resolve(block) : null;
+        // minecraft:stone, minecraft:stone:0 and minecraft:stone[variant=stone] are one material: 'only', paint and
+        // tile merging compare ids, and blocks read from the world arrive with their meta spelled out.
+        List<Object> same = data == null ? null : Arrays.<Object>asList(data, tinted ? Integer.valueOf(color) : null);
+        if (same != null && (id = resolved.get(same)) != null) {
+            index.put(key, id);
+            return id;
+        }
         if (list.size() >= 32000) throw new IllegalArgumentException("Too many different materials (32000)");
         Entry e = new Entry(block, tinted, color);
-        if (resolver != null) e.data = resolver.resolve(block);
+        e.data = data;
         list.add(e);
         id = (short) list.size();
         index.put(key, id);
+        if (same != null) resolved.put(same, id);
         return id;
     }
 
