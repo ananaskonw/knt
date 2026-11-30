@@ -36,3 +36,6 @@ crash-reports
 
 # agent workspace
 .hoplite/
+
+# python
+__pycache__/
