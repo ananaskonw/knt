@@ -24,7 +24,8 @@ M = mats({
     "soil": "minecraft:dirt:1", "bark": "minecraft:log2:1", "neon": "chisel:antiblock:1", "neon_w": "chisel:antiblock:15",
     "bag": {"mix": ["red", "white", "yellow", "lblue", "pink", "lime"], "scale": [6, 8, 6]},
     "mast": {"stripes": ["red", "white"], "axis": "y", "size": 32},
-    "paint": {"mix": [["minecraft:concrete:9", 11], ["none", 1]], "scale": 2, "smooth": 2},
+    # faded paint: mottled, but without holes, which a 3 x 5 pixel letter does not survive
+    "paint": {"mix": [["minecraft:concrete_powder:9", 3], ["minecraft:stained_hardened_clay:9", 1]], "scale": 1},
 })
 
 PANEL, PILASTER, BASE, BAND, STRIPE = "chisel:concrete_white:7", "chisel:concrete_lightgray:7", "chisel:concrete_gray:7", "minecraft:concrete:9", "minecraft:concrete:14"
