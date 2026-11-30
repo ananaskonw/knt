@@ -38,6 +38,11 @@ Set for a Minecraft series, deep winter everywhere:
   A fresh game starts near 2.8 GB. For work underground `film_client_settings` with `render_distance` 4 keeps the
   growth small; set it back to 8 for pictures outdoors.
 - Tool output above about 2000 tokens is summarised, so print little and read files in small ranges.
+- `tools/plan.py` draws `map/plan.png`: a plan of the set from the world's own columns (`heightmap` with blocks),
+  shaded as relief, places outlined, what is underground in blue. Run it again after building on the surface. It
+  shows the lot and the mall roof darker than they look, because snow layers do not count as the top block. Reading
+  the columns loads every chunk of the landscape and adds about 1.4 GB to the game's memory until the next restart;
+  `--cache file` keeps them for further runs.
 - Screenshots: `common.shot(name, camera, look_at)` writes to `/tmp/shots` (set `SHOTS` to change).
   `film_client_settings` changes render distance, gamma and fog for a shot.
 
@@ -169,13 +174,24 @@ Ordered by how much it would show on camera.
    empty behind the shop windows, and landings B1 and B2 are only doors in the shaft wall.
 5. Done: cracks and patches in the road asphalt. More variety in the wind crust is still possible.
 6. Done: bare birches and oaks from bits (`trees.py`), also on the parking islands.
-7. Animation: one take exists, `map/film/yard_take.py`. It writes a camera path (16 seconds, from the lot over the
-   barrier and through dock door 1 to the freight lift), makes the recording `yard_driver` and the scene `yard` (the
-   driver walks from his cab to the booth, morph `blockbuster.fred`) and records `~/mc/movies/yard_take.mp4` with
-   Minema. Recording runs at about 3.6 frames a second here, so 16 seconds of video take two minutes; the sync engine
-   keeps game ticks and frames in step. Minema needs the full path of ffmpeg (`encoder_path`), the script sets it.
-   The scene and the recording are part of the save (`map/world/blockbuster`); the video is not in the repository.
-   Still to do: more takes (station, cave, laboratory), actors with their own skins, Aperture profiles.
+7. Animation: two takes exist, and they join. `map/film/yard_take.py` (16 seconds): from the lot over the barrier and
+   through dock door 1 to the freight lift, while the driver walks from his cab to the booth (recording
+   `yard_driver`, scene `yard`, morph `blockbuster.fred`). `map/film/lift_take.py` (55 seconds) starts where that one
+   stops: through the forced lift door, down the shaft, through the roof hatch into the car, along the tunnel and out
+   on the balcony of the gate hall. A figure in a protective suit stands at the end of the tunnel all that time and
+   then walks off ahead of the camera, along the gantry to the ring (recording `lift_watcher`, scene `lift`).
+   A take is a list of camera keys and a list of actors; `map/film/take.py` does the rest: the camera path file, a
+   check of that path against the set with ray casts (`--check`), recordings, scene, Minema. `map/film/skins.py`
+   draws the actors' skins (so far the BOREAS suit, `skins/hazmat.png`); `take.py` copies them to
+   `config/blockbuster/models/fred/skins` of the game, where a morph names one as `Skin:"b.a:fred/skins/hazmat.png"`.
+   Recording runs at 4 to 8 frames a second here; the sync engine keeps game ticks and frames in step. The scenes and
+   recordings are part of the save (`map/world/blockbuster`); the videos (`~/mc/movies`) are not in the repository.
+   Three things that each cost a take: Minema needs the full path of ffmpeg (`encoder_path`); ffmpeg does not
+   overwrite, so a video of the same name has to be gone before the recording starts or the new one is lost without
+   an error; and `bb_scene_build` over a scene that exists leaves it marked as playing with its actors frozen, so
+   the scene is stopped once more after it is built. `take.py` does all three. A take through new places adds about
+   1 GB to the game's memory: restart the game before a long one.
+   Still to do: takes at the station, in the cave and in the laboratory, more actors, Aperture profiles.
 8. Done: the `only` filter treats `minecraft:stone` and `minecraft:stone:0` as the same material.
 9. The game draws 8 chunks. From the west entry of the lot or from the yard the east end of the mall and the mast
    (x=66) are beyond that; a long shot of the whole building needs `film_client_settings` with a larger

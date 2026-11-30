@@ -10,6 +10,10 @@ the way from the dock to the gate can be walked. Fine detail is built with Chise
 
 ![Station at dusk](shots/00_station_dusk.jpg)
 
+A plan of the set, drawn from the save by `map/tools/plan.py`. Red outlines are on the surface, blue is underground:
+
+![Plan of the set](plan.png)
+
 More pictures are in `map/shots`. The newest parts are the service yard on the west side of the mall and the
 freight tunnel under it:
 
@@ -84,9 +88,13 @@ of the gate hall. The way back up is the same: crates, hatch, ladder.
   redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,
   `/fill 21 40 118 23 40 118 redstone_block` starts them again.
 - With MCP Bridge, `film_client_settings` sets fog for a shot (`fog_density 0.02` is a light winter haze).
-- A first take is scripted in `map/film/yard_take.py`: the camera comes in over the barrier of the service yard and
-  ends at the freight lift, while the driver of the box truck walks to the guard's booth. It needs Blockbuster and
-  Minema in the game. The save carries its scene (`/scene play yard`) and the recording `yard_driver`.
+- Two takes are scripted, and the second starts where the first stops. `map/film/yard_take.py` (16 seconds): the
+  camera comes in over the barrier of the service yard and ends at the freight lift, while the driver of the box
+  truck walks to the guard's booth. `map/film/lift_take.py` (55 seconds): through the lift door, down the shaft, into
+  the car, along the tunnel and out into the gate hall, where a figure in a protective suit walks ahead of the
+  camera to the ring. They need Blockbuster and Minema in the game. The save carries their scenes
+  (`/scene play yard`, `/scene play lift`) and recordings (`yard_driver`, `lift_watcher`). The suit is a skin drawn
+  by `map/film/skins.py`; without it in `config/blockbuster/models/fred/skins` the figure wears the default skin.
 
 ## How it is built
 
@@ -101,7 +109,8 @@ Everything is placed through MCP Bridge by the scripts in `map/stages`. They are
 | `map/stages/common.py`, `kit.py` | Layout constants and helpers: `detail`, `Vox`, `shot`, noise, op builders, pixel font. |
 | `map/stages/*.py` | One script per stage, listed in `CHECKPOINT.md` in build order. |
 | `map/tools/shots.py` | Takes the picture set in `map/shots` again, always from the same places. |
-| `map/film/*.py` | Scripted takes: camera path, actors, scene and the Minema recording in one run. |
+| `map/tools/plan.py` | Draws `map/plan.png`, the plan of the set, from the columns of the world. |
+| `map/film/*_take.py` | Scripted takes: camera keys and actors. `take.py` turns them into the camera path, the recordings, the scene and the Minema recording; `skins.py` draws the actors' skins. |
 
 To continue the work on a fresh machine:
 

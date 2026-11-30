@@ -248,7 +248,7 @@ To place a model block, set the block `blockbuster:model` with `set_blocks`, the
 
 ### Known problems
 
-These three were found by reading Blockbuster's source and are not confirmed in a game.
+These three were found by reading Blockbuster's source. The first has since been seen in a game (`bb_scene_build` over an existing scene, then `scene play` answered that it was playing and the actor stood still); the other two are not confirmed.
 
 - **Editing a scene that already exists can leave it "playing".** After `bb_scene_add_actor`, `bb_scene_build`, `bb_scene_save` or a `set_*` action on an existing scene, the actors may stand frozen and `play` may answer "already playing". Call `bb_scene_control` stop first, then play.
 - **Overwriting a recording can show the old movement.** The game client may keep its cached copy. Use a new recording name, or reopen the world.
@@ -259,6 +259,7 @@ Other limits:
 - With `as_player` the command output is not returned.
 - Scene audio is played by the client and is not part of the Minema video.
 - Minema does not look for its encoder on `PATH`. If `minema_start` answers that ffmpeg was not found, give `minema_config` the full path as `encoder_path`.
+- A recording whose `name` already has a video in the capture folder is lost: ffmpeg refuses to overwrite, and `minema_start` and `minema_wait` report nothing. Delete the old file first or use a new name; the encoder's log beside the videos says "already exists".
 - File and structure name arguments are not restricted to a folder. Keep `bindAddress` at `127.0.0.1` and keep the token on.
 
 ---
