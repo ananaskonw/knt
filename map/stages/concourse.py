@@ -863,12 +863,12 @@ def shops():
     pharmacy()
 
 
-def stand():
+def stand(to=(-40.5, G, 107.5)):
     """The game works out light only where the chunks all round are loaded, and they are loaded round the player. A
     lantern set while the player stands at the station stays dark: so the player waits in the gallery while it is built.
     Returns the call that takes the player back: the save remembers where the player stands."""
     p = call("status")["players"][0]
-    call("teleport", {"target": p["name"], "to": [-40.5, G, 107.5], "yaw": 90, "pitch": 0})
+    call("teleport", {"target": p["name"], "to": list(to), "yaw": 90, "pitch": 0})
     return {"target": p["name"], "to": [p["x"], p["y"], p["z"]], "yaw": p["yaw"], "pitch": p["pitch"]}
 
 

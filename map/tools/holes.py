@@ -23,8 +23,17 @@ BOXES = {
     "corridor raised floor": ([-75, 100, 110], [-63, 100, 112]),
     "corridor south wall": ([-75, 100, 113], [-57, 104, 113]),
     "vestibule ceiling": ([-22, 105, 104], [-18, 105, 108]),
+    "court floor": ([-16, 99, 111], [16, 99, 125]),
+    "court west wall": ([-17, 100, 111], [-17, 113, 125]),
+    "court east wall": ([17, 100, 111], [17, 113, 125]),
+    "court north wall above the door": ([-16, 104, 110], [16, 113, 110]),
+    "balcony slab, west arm": ([-16, 106, 111], [-12, 106, 125]),
+    "balcony slab, east arm": ([12, 106, 111], [16, 106, 125]),
+    "balcony slab, south arm": ([-11, 106, 121], [11, 106, 125]),
+    "mall back wall behind the court": ([-17, 100, 126], [17, 113, 126]),
 }
-COLUMNS = [(x, z) for x in (-56, -48, -40, -32, -24) for z in (103, 109)] + [(x, z) for x in (-56, -48, -40, -24) for z in range(110, 126)]
+COLUMNS = [(x, z) for x in (-56, -48, -40, -32, -24) for z in (103, 109)] + [(x, z) for x in (-56, -48, -40, -24) for z in range(110, 126)] + \
+          [(x, 125) for x in (-16, -8, 0, 8, 16)]
 
 
 def chiseled(a, b):

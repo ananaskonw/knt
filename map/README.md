@@ -9,7 +9,10 @@ truck that never left, and a receiving bay whose crates and freight lift belong 
 the way from the dock to the gate can be walked. Inside the mall the west wing is built: a shopping gallery under a
 glazed roof from the lobby to the tower of that lift, the Christmas decoration still up, snow where the panes gave
 way, a looted electronics store, a toy shop behind its grille, a pharmacy where somebody lived for a while, and a
-service corridor back into the receiving bay. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
+service corridor back into the receiving bay. Behind the lobby, under the one shutter that still went up, is the
+court: two storeys under a glazed lantern in the roof, a frozen fountain, two escalators to a balcony, the Christmas
+sleigh still hanging over it all. The town's evacuation point was here: camp beds, the desks, and a wall with the
+faces of the people nobody found. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
 
 ![Station at dusk](shots/00_station_dusk.jpg)
 
@@ -17,15 +20,21 @@ A plan of the set, drawn from the save by `map/tools/plan.py`. Red outlines are 
 
 ![Plan of the set](plan.png)
 
-More pictures are in `map/shots`. The newest part is the west gallery of the mall:
+More pictures are in `map/shots`. The newest part is the court behind the lobby of the mall:
+
+![Court](shots/33_court.jpg)
+
+![Escalator and the wall of the missing](shots/36_court_escalator.jpg)
+
+![Court from the balcony](shots/39_court_from_the_balcony.jpg)
+
+Before it came the west gallery:
 
 ![West gallery](shots/24_west_gallery.jpg)
 
-![Gallery, towards the lift](shots/25_gallery_to_the_lift.jpg)
-
 ![ELECTRO](shots/28_electro.jpg)
 
-Before it came the service yard on the west side of the mall and the freight tunnel under it:
+And before that the service yard on the west side of the mall and the freight tunnel under it:
 
 ![Loading dock](shots/15_loading_dock.jpg)
 
@@ -74,6 +83,14 @@ spawning, no fire spread, no drops, `randomTickSpeed 0` so snow and ice stay as 
 | West gallery, at the lift tower | `/tp -58 100 106` |
 | Pharmacy, behind the counter | `/tp -20.5 100 120` |
 | Service corridor, at the staff door | `/tp -58.5 100 111.5` |
+| Court, inside the door from the lobby | `/tp 0 100 111.5` |
+| Court, at the wall of the missing | `/tp -13 100 118.5` |
+| Court, at the evacuation desks | `/tp 11.5 100 119.5` |
+| Court, foot of the west escalator | `/tp -9 100 111.5` |
+| Court balcony, head of the west escalator | `/tp -9 107 121.5` |
+| Court balcony, at the cinema | `/tp -14 107 116` |
+| Court balcony, at KIDS PLANET | `/tp 14 107 116` |
+| Court balcony, at the photo booth | `/tp -2.5 107 122.5` |
 | Mall roof, by the stair hut | `/tp -20 115 119` |
 | East wall of the mall | `/tp 80 101 111` |
 | Truck across the road (east end) | `/tp 135 100 0` |
@@ -94,6 +111,11 @@ south side. ELECTRO and the pharmacy stand open, TOYLAND and MODA are shut. At t
 south side opens on a service corridor: up the ramp, past the crystals that reach across it (south side again) and
 through the door on the right into the receiving bay, with the freight lift on one hand and the dock on the other.
 
+The court is straight on from the lobby: under the middle shutter of its back wall, the only one that is up. Both
+escalators stand still and can be climbed, a step at a time. They come out on the balcony that runs round the west,
+south and east side: the cinema on the west, KIDS PLANET on the east, both shut, a photo booth on the south side.
+The four units under the balcony's south arm (BAGS, JEWELS, PERFUME, SHOES) are shut as well.
+
 ## Filming notes
 
 - Snowfall: `/weather rain`. The biome is cold taiga, so it snows. Snow then also settles on bare asphalt within
@@ -107,7 +129,9 @@ through the door on the right into the receiving bay, with the freight lift on o
   the laboratory, the gate; in the lift three lamps, the car light and two lit clusters; in the freight tunnel four
   of the eight ceiling lights and the breach. In the mall's west wing: two of the five lamp cubes under the gallery
   roof (by day the gallery is lit through the glass), one ceiling panel in ELECTRO and its blue screen, one panel
-  behind the pharmacy counter and the green cross, one panel in the service corridor at the bay door.
+  behind the pharmacy counter and the green cross, one panel in the service corridor at the bay door. In the court
+  (by day lit through the lantern in the roof): a rod lamp under each arm of the balcony, over the camp beds and
+  over the desks, and one ceiling panel over the west balcony. Rudolph's nose glows but lights nothing.
 - The laboratory and the cave are dark on purpose. For building or scouting: `/effect @p night_vision 100000 0 true`.
 - Particles at the gate come from three command blocks under the hall floor (21..23, 40, 119). They run while the
   redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,
