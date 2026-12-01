@@ -7,14 +7,21 @@ CLI:      mcp.py <tool> ['<json args>'] [--out prefix]     images are written to
 Environment: MCP_URL (default http://127.0.0.1:25580/mcp), MCP_TOKEN (default none).
 """
 import base64
+import http.client
 import json
 import os
+import socket
 import sys
+import time
 import urllib.error
 import urllib.request
 
 URL = os.environ.get("MCP_URL", "http://127.0.0.1:25580/mcp")
 TOKEN = os.environ.get("MCP_TOKEN", "none")
+# The game is restarted now and then (tools/watchdog.py does it when its memory runs full). A call that finds the
+# bridge gone waits for it to come back and is sent again, so a build script simply pauses. game.py turns this off.
+RETRY = os.environ.get("MCP_NO_RETRY") is None
+RETRY_SECONDS = 900
 
 
 class McpError(RuntimeError):
@@ -31,11 +38,26 @@ def rpc(method, params=None, timeout=1800):
     req = urllib.request.Request(URL, data=body, headers={"Content-Type": "application/json", "Accept": "application/json"})
     if TOKEN and TOKEN != "none":
         req.add_header("Authorization", "Bearer " + TOKEN)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            data = json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise McpError("HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:500]))
+    waited = 0
+    while True:
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as e:
+            raise McpError("HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:500]))
+        except socket.timeout:
+            raise
+        except (urllib.error.URLError, ConnectionError, http.client.HTTPException) as e:
+            if not RETRY or waited >= RETRY_SECONDS:
+                raise
+            sys.stderr.write("bridge not answering (%s): waiting for the game\n" % (getattr(e, "reason", e),))
+            time.sleep(10)
+            waited += 10
+            while health() is None and waited < RETRY_SECONDS:
+                time.sleep(5)
+                waited += 5
+            time.sleep(3)
     if "error" in data:
         raise McpError(json.dumps(data["error"])[:2000])
     return data.get("result")
