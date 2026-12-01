@@ -29,6 +29,9 @@ REPO_ROOT = os.path.dirname(MAP_ROOT)
 sys.path.insert(0, HERE)
 import mcp  # noqa: E402
 
+mcp.RETRY = False       # this script is the one that takes the bridge down
+
+
 def default_heap():
     """4 GB where there is room for it. With software OpenGL the game needs about 2.5 GB beside the Java heap, and a
     sandbox that kills the process near its memory limit takes the unsaved part of the world with it."""
