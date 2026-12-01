@@ -6,7 +6,10 @@ the cave leads to the BOREAS laboratory, and the laboratory ends in a hall with 
 out of. On the west side of the mall a service yard is cut into the slope: the loading dock, a trailer and a box
 truck that never left, and a receiving bay whose crates and freight lift belong to the laboratory below. The lift is real: its shaft goes
 49 blocks down to a car that never came back up, and a service tunnel leads on from there into the gate hall, so
-the way from the dock to the gate can be walked. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
+the way from the dock to the gate can be walked. Inside the mall the west wing is built: a shopping gallery under a
+glazed roof from the lobby to the tower of that lift, the Christmas decoration still up, snow where the panes gave
+way, a looted electronics store, a toy shop behind its grille, a pharmacy where somebody lived for a while, and a
+service corridor back into the receiving bay. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
 
 ![Station at dusk](shots/00_station_dusk.jpg)
 
@@ -14,8 +17,15 @@ A plan of the set, drawn from the save by `map/tools/plan.py`. Red outlines are 
 
 ![Plan of the set](plan.png)
 
-More pictures are in `map/shots`. The newest parts are the service yard on the west side of the mall and the
-freight tunnel under it:
+More pictures are in `map/shots`. The newest part is the west gallery of the mall:
+
+![West gallery](shots/24_west_gallery.jpg)
+
+![Gallery, towards the lift](shots/25_gallery_to_the_lift.jpg)
+
+![ELECTRO](shots/28_electro.jpg)
+
+Before it came the service yard on the west side of the mall and the freight tunnel under it:
 
 ![Loading dock](shots/15_loading_dock.jpg)
 
@@ -58,6 +68,12 @@ spawning, no fire spread, no drops, `randomTickSpeed 0` so snow and ice stay as 
 | Freight tunnel, lift lobby | `/tp -58 52 106.5` |
 | Freight tunnel, at bulkhead 2 | `/tp -30 52 107` |
 | Tunnel mouth, on the balcony of the gate hall | `/tp 10 52 107` |
+| Mall lobby, at the way into the west gallery | `/tp -15 100 106.5` |
+| West gallery, in front of ELECTRO | `/tp -27.5 100 107` |
+| West gallery, Santa's corner | `/tp -36 100 107.8` |
+| West gallery, at the lift tower | `/tp -58 100 106` |
+| Pharmacy, behind the counter | `/tp -20.5 100 120` |
+| Service corridor, at the staff door | `/tp -58.5 100 111.5` |
 | Mall roof, by the stair hut | `/tp -20 115 119` |
 | East wall of the mall | `/tp 80 101 111` |
 | Truck across the road (east end) | `/tp 135 100 0` |
@@ -71,6 +87,13 @@ climb over the crosshead to the open hatch in the south-east corner and drop ont
 car opens on the tunnel: past the tug, through bulkhead 2, past the breach and under the shutter onto the balcony
 of the gate hall. The way back up is the same: crates, hatch, ladder.
 
+The mall can be walked from the lot to the dock. Through the smashed front into the lobby, left through the opening
+in its west wall and under the grille that stuck two thirds of the way down (keep to the south side, past the health
+check). The gallery runs west to the wall of the lift tower; round the snow heap under the broken panes on its
+south side. ELECTRO and the pharmacy stand open, TOYLAND and MODA are shut. At the far end the staff door on the
+south side opens on a service corridor: up the ramp, past the crystals that reach across it (south side again) and
+through the door on the right into the receiving bay, with the freight lift on one hand and the dock on the other.
+
 ## Filming notes
 
 - Snowfall: `/weather rain`. The biome is cold taiga, so it snows. Snow then also settles on bare asphalt within
@@ -82,7 +105,9 @@ of the gate hall. The way back up is the same: crates, hatch, ladder.
   lamps at the entries, eight lamp heads on the mall lot, the flood lamp at the checkpoint, one panel in the mall
   lobby, the lamp over dock door 1. Underground: the pond in the ice gallery, the crystals, lamps in the approach tunnel, ceiling panels in
   the laboratory, the gate; in the lift three lamps, the car light and two lit clusters; in the freight tunnel four
-  of the eight ceiling lights and the breach.
+  of the eight ceiling lights and the breach. In the mall's west wing: two of the five lamp cubes under the gallery
+  roof (by day the gallery is lit through the glass), one ceiling panel in ELECTRO and its blue screen, one panel
+  behind the pharmacy counter and the green cross, one panel in the service corridor at the bay door.
 - The laboratory and the cave are dark on purpose. For building or scouting: `/effect @p night_vision 100000 0 true`.
 - Particles at the gate come from three command blocks under the hall floor (21..23, 40, 119). They run while the
   redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,
@@ -110,6 +135,8 @@ Everything is placed through MCP Bridge by the scripts in `map/stages`. They are
 | `map/stages/*.py` | One script per stage, listed in `CHECKPOINT.md` in build order. |
 | `map/tools/shots.py` | Takes the picture set in `map/shots` again, always from the same places. |
 | `map/tools/plan.py` | Draws `map/plan.png`, the plan of the set, from the columns of the world. |
+| `map/tools/walk.py` | Checks a walking route with ray casts at step, hip and head height. |
+| `map/tools/holes.py` | Lists floor and wall blocks that a bit model has replaced by mistake. |
 | `map/film/*_take.py` | Scripted takes: camera keys and actors. `take.py` turns them into the camera path, the recordings, the scene and the Minema recording; `skins.py` draws the actors' skins. |
 
 To continue the work on a fresh machine:

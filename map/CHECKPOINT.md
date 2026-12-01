@@ -35,8 +35,17 @@ Set for a Minecraft series, deep winter everywhere:
   `game.py` therefore gives Java 2560M when the machine has less than 12 GB (`MC_HEAP` overrides it). The process
   still grows with every new camera position, because software OpenGL keeps the chunk meshes in it: check
   `ps -o rss= -C java` now and then and restart the game (`game.py stop`, `game.py start --wait`) above 5.5 GB.
-  A fresh game starts near 2.8 GB. For work underground `film_client_settings` with `render_distance` 4 keeps the
-  growth small; set it back to 8 for pictures outdoors.
+  For work underground or indoors `film_client_settings` with `render_distance` 4 or 5 keeps the growth small; set it
+  back to 8 for pictures outdoors.
+- `game.py` starts the game with jemalloc preloaded (`libjemalloc2`, installed by `setup`). With glibc's allocator
+  the same four pictures in the mall took the process from 3.1 to 5.5 GB; with jemalloc it goes from 3.5 to 3.8 GB.
+  A whole session of building and photographing the mall's west wing ended at 4.8 GB without a restart.
+- The game works out light only where every chunk within 17 blocks is loaded, and chunks are loaded round the player.
+  A lantern set while the player stands at the station, or a roof opened, leaves the place as dark as it was and
+  reports no error. Move the player to the place first (`teleport`; `concourse.stand()` does it for the mall) and
+  check with `inspect_pos`, which gives `block_light` and `sky_light`.
+- `tools/holes.py` lists floor and wall blocks that a bit model has replaced (see "Things to know");
+  `tools/walk.py x,y,z x,y,z ...` casts rays along a walking route at step, hip and head height.
 - Tool output above about 2000 tokens is summarised, so print little and read files in small ranges.
 - `tools/plan.py` draws `map/plan.png`: a plan of the set from the world's own columns (`heightmap` with blocks),
   shaded as relief, places outlined, what is underground in blue. Run it again after building on the surface. It
@@ -64,14 +73,17 @@ Set for a Minecraft series, deep winter everywhere:
 | Receiving bay | x=-75..-68, z=104..108, floor at y=101, behind door 1 |
 | Freight lift | shaft inside x=-66..-63, z=104..108, y=48..108; top landing in the bay's back wall (feet y=101), car at the bottom landing B3 (feet y=52) |
 | Freight tunnel | inside x=-61..5, z=104..108, feet level y=52; head wall with the shutter at x=6, then open rock to the west end of the gate hall's balcony |
+| West gallery of the mall | inside x=-61..-18, z=104..108, under the glazed ridge, open to it; its walls are the rows z=103 and z=109; low vestibule x=-22..-18; the way in is cut through the lobby's west wall (x=-17) |
+| Units south of the gallery | z=110..125, five high: TOYLAND x=-55..-49, MODA x=-47..-41, ELECTRO x=-39..-25, pharmacy x=-23..-18; walls between them at x=-56, -48, -40, -24 |
+| Service corridor | x=-75..-57, z=110..112; floor at the bay's level (feet y=101) west of the ramp at x=-62..-60; staff door at x=-58 and bay door at x=-72, both in the row z=109 |
 | Laboratory | under the parking and the mall, feet level y=52, gate hall floor y=44 |
 | Generated landscape | x=-232..232, z=-192..232, hills ring up to y=121 |
 
 ## Stages
 
 Build order when starting from an empty world: `terrain`, `forest`, `road`, `roadside`, `trees`, `undergrowth`, `station`, `store`,
-`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`, `yard`, `lift`. Most scripts take part names
-as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`, `yard.py cut`, `lift.py carve`) must be followed
+`interior`, `cave`, `cave_dress`, `lab`, `lab_rooms`, `portal`, `parking`, `parking_extra`, `mall`, `yard`, `lift`, `concourse`. Most scripts take part names
+as arguments, so one piece can be rebuilt alone. Parts that carve (`cave.py`, `portal.py carve`, `yard.py cut`, `lift.py carve`, `concourse.py shell`) must be followed
 by the stages that dress the same space.
 
 | Script | State | Notes |
@@ -93,9 +105,10 @@ by the stages that dress the same space.
 | `parking.py` | built | Lot surface with stall lines in wind-swept lanes, snow layers, 24 lamp posts, 27 cars, cart corrals and strays, fence, entry with gates and the MEGA MALL pylon, quarantine checkpoint with tent and army truck. |
 | `vehicles.py` | library | Bit models used by other stages: city bus, ambulance, stretcher, news van, taxi, snow plough. Run it alone to render previews of them without touching the world. |
 | `parking_extra.py` | built | Run after `parking.py`. 16 kerbed islands at the row ends with row signs (A1..D4), shrubs, bins and bare trees; 26 more parked cars, thick near the mall; the evacuation that stopped: bus 7 at its stop with luggage, ambulance with stretcher, body bags and a wheelchair by the tent, news van with dish and fallen camera, taxi, snow plough and its pile in the south-west corner; the 20 block Christmas tree at x=-38, z=90 (glowstone inside); dropped luggage, bags, cones, papers. |
-| `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Part `roofworks`: a glazed ridge over each wing (z=104..108, partly under snow, some panes fallen in), three air handling units, a duct, vents, the stair hut with a dish, the red and white mast at x=66, z=121. Part `sides`: fire doors, louvres and downpipes on the east and back walls, a caged ladder to the roof and the flaking EVERYTHING UNDER ONE ROOF on the east wall. Only the lobby and the receiving bay can be entered. |
+| `mall.py` | built | Mall shell with colour band and dark shop windows, entrance block with smashed glass and a revolving door, lobby set, MEGAMALL letters, tenant signs, roof snow, icicles. Part `roofworks`: a glazed ridge over each wing (z=104..108, partly under snow, some panes fallen in), three air handling units, a duct, vents, the stair hut with a dish, the red and white mast at x=66, z=121. Part `sides`: fire doors, louvres and downpipes on the east and back walls, a caged ladder to the roof and the flaking EVERYTHING UNDER ONE ROOF on the east wall. Of the inside, this script builds the lobby only; `shell` empties the whole mall, the west wing included. |
 | `yard.py` | built | Run after `mall.py`. The service yard: 18 scatter items of the forest taken out, the slope dug away (`cut`), a retaining wall 2 to 8 blocks high with ribs, a fence and frozen seeps (`walls`), the loading dock with platform, canopy, door 1 open and door 2 shut (`dock`), the receiving bay with BOREAS crates and the door of freight lift B3, forced apart wide enough to squeeze through (`bay`; the doorway behind it is left open for `lift.py`), the BOREAL trailer at door 2 and a grey box truck stopped short of the barrier (`trucks`), skips, pallets, gas cage, grit bin (`props`), barrier, guard's booth and sign (`gate`), the truck's ruts and two lines of footprints (`tracks`). `cut` empties the court, so run the other parts after it. |
 | `lift.py` | built | Run after `yard.py` and `portal.py`. The freight lift behind the bay door and its tunnel to the gate hall. `carve`: the concrete shaft, the tunnel shell, the head wall at x=6 and the rock cut back from there to the balcony (bit carved like the hall, strata painted). `shaft`: guide rails, brackets, sheave, ropes, the counterweight up at the top door, sealed landings B1 and B2 in the east wall, the car at B3 with its roof hatch open over a pile of crates, crystal clusters (two lit by a lantern in the wall behind them), rime, icicles; a real ladder at x=-66, z=107 from the top sill (y=100) down to the car roof (y=56); two end rods as the car light. `tunnel`: rail with buffer stops, ribs, cable tray, pipes, eight ceiling lights (four dead), the lift lobby, a battery tug with two wagons, a plant room door, bulkhead 2 half open at x=-27, a body in a yellow suit, the breach in the north wall at x=-15..-13, frost that thickens towards the hall. `mouth`: the jammed shutter and the sign on the hall side. `carve` empties all of it, so run the other parts after it; `yard.py bay` rebuilds the bay side of the top door, so run `shaft` after that. |
+| `concourse.py` | built | Run after `mall.py`, `yard.py` and `lift.py`. The mall's west wing; the player is moved into the gallery first, for the light. `shell` (normal blocks; empties the wing): gallery floor and walls with a band of dark glazing for a level 2 that cannot be entered, the units and their ceilings, the corridor, the roof slab opened under the glazing so that daylight falls in, the way in through the lobby's west wall. `gallery`: all that stands on the floor, one model: poster, crystals and frost at the lift tower, vending machines, benches, tubs with dead trees, the snow heap under the broken panes (x=-49..-45), Santa's corner on the north side (x=-39..-33), a cart of looted boxes, the health check and the stuck grille in the vestibule, litter. `overhead`: trusses with lamp cubes (those at x=-40 and x=-24 are alive), garlands, sale banners, stars, MERRY XMAS over the lobby end, the stopped clock, icicles. `service`: the corridor from the staff door up a ramp to the door cut into the receiving bay's south wall; pipes, doors PLANT, SECURITY (taped) and CLEANER that are only faces, a hand truck with a BOREAS crate, frost and crystals from the bay door and through the tower wall; it also cuts the cartons that stood before the bay door, so run it after `yard.py bay`. `electro`: the looted ELECTRO, with a blue screen and a snowing one on its wall of screens. `shops`: TOYLAND (grille down, seen through it), MODA (shut, untouched), the pharmacy (somebody lived behind its counter). `fronts`: the unit fronts in the two wall rows, five shutters and the florist's window on the north side, glazed fronts on the south; built with `edit` because open door leaves reach into the neighbouring rows, so run it last. Each part clears its own volume first. |
 
 ## Places underground
 
@@ -116,6 +129,23 @@ by the stages that dress the same space.
 | Freight lift, car at B3 | -65, 52, 106 |
 | Freight tunnel: lift lobby, bulkhead 2, breach | -58 / -27 / -14, 52, 106 |
 | Tunnel mouth on the balcony | 9, 52, 107 |
+
+## Places in the mall
+
+Feet level y=100 unless given. The walk from the lobby to the receiving bay was checked with `tools/walk.py`.
+
+| Place | Where (x, y, z) |
+|---|---|
+| Lobby, at the way into the gallery | -15.5, 100, 106.5 |
+| Vestibule: health check on the north side, free lane on the south side | -20, 100, 108 |
+| Gallery, in front of ELECTRO's open door | -27.5, 100, 107 |
+| Santa's corner | -36, 100, 105 |
+| Snow heap under the broken panes | -47.5, 100, 105.5 |
+| Lift tower wall: poster, crystals, clock | -60, 100, 106 |
+| Staff door | -57.5, 100, 109 |
+| Corridor: foot and head of the ramp | -59.5 / -62.9, 100 / 101, 111.5 |
+| Bay door (crystals reach across the corridor at x=-65: pass on the south side) | -71.5, 101, 109 |
+| Pharmacy, behind the counter | -20.5, 100, 120 |
 
 ## Things to know
 
@@ -158,6 +188,18 @@ by the stages that dress the same space.
 - Never leave `/weather rain` on while building: in this biome snow layers settle on every bare top surface
   within minutes. After a snowy screenshot, clear the weather and remove the new layers from the road and the
   station lot with `replace_blocks` (`minecraft:snow_layer` to air at y=100), and re-run `parking.py`.
+- A model replaces every block it touches, also a block of the floor or of a wall. A crystal cluster roots two bits
+  deep, a bag laid on its side dips under the floor, a rotated leaf leans into a pilaster: each leaves a block that
+  holds nothing but those few bits, a hole. `detail_build` takes `clip` [x1,y1,z1,x2,y2,z2] in model units now
+  (`detail/Model.java`; it needs a bridge jar from this commit or later): give every model the box of its own room.
+  `clip` on a group does nothing; on a single shape it uses that shape's own coordinates. `tools/holes.py` finds what
+  has been eaten in the mall. The lobby floor had ten such holes; `mall.lobby` lays its tiles again now.
+- The other way round, a model replaces only the blocks it touches: what an earlier version built in other blocks
+  stays. So every part of `concourse.py` clears its volume first.
+- To lay a thing flat, turn it by -90 about x or by +90 about z; +90 about x and -90 about z take it under the floor.
+  +90 about y turns what looks east to look south. A fallen piece that pivots on its lower edge stays above ground.
+- `brick` with `"none"` as the brick and steel as the mortar is a lattice one can see through: the roller grilles.
+- A thin sign needs whole coordinates on both faces: plate at x, text at x+1 with depth 1 (see the note on sprites).
 
 ## What could still be improved
 
@@ -170,8 +212,15 @@ Ordered by how much it would show on camera.
    meant: they shut themselves in.
 4. Done: the mall has its loading dock in a service yard on the west side (`yard.py`), roof works and dressed
    east and back walls, and the freight lift is real (`lift.py`): shaft, car and a tunnel to the gate hall, so the
-   mall and the laboratory are one set that can be walked from the dock to the ring. Still open there: the shell is
-   empty behind the shop windows, and landings B1 and B2 are only doors in the shaft wall.
+   mall and the laboratory are one set that can be walked from the dock to the ring. Done as well: the mall's west
+   wing (`concourse.py`), a gallery from the lobby to the lift tower with four units, and a service corridor from it
+   into the receiving bay, so the lot, the lobby, the gallery, the bay and the lift are one walk too. Still open in
+   the mall, in the order it would show: the space behind the lobby's shutters (x=-16..16, z=111..125, fourteen high,
+   empty; the lobby's board promises FASHION and FOOD on level 1, CINEMA and KIDS on level 2: a court with
+   escalators to a balcony would fit, lit by a new lantern in the roof); the east wing (x=18..75: the glazed ridge
+   is there on the roof at x=23..70, the well under it still closed with black concrete; the facade says SPORT +
+   KIDS and FOOD COURT); the rooms behind the corridor's doors and the stair up to the hut on the roof (x=-24..-22,
+   z=122..124); landings B1 and B2, which are only doors in the shaft wall.
 5. Done: cracks and patches in the road asphalt. More variety in the wind crust is still possible.
 6. Done: bare birches and oaks from bits (`trees.py`), also on the parking islands.
 7. Animation: two takes exist, and they join. `map/film/yard_take.py` (16 seconds): from the lot over the barrier and

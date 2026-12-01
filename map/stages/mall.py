@@ -1,7 +1,8 @@
 """Stage 61: the megamall. A long closed shopping centre behind the parking lot: panel facade with a colour band, dark shop
 windows, the entrance block with its sign and a stretch of lobby behind broken glass, snow on the roof.
 
-Only the entrance lobby can be entered; the rest is a shell (yard.py adds the loading dock and its bay on the west side).
+Only the entrance lobby can be entered here; the rest is a shell. yard.py adds the loading dock and its bay on the west
+side, concourse.py the west wing behind the lobby's west wall.
 Run: python3 mall.py [part ...]     parts: shell front lobby sign roof roofworks sides (default: all)
 """
 import math
@@ -190,6 +191,8 @@ def lobby():
     # snow drifted in through the smashed bays and the doors
     ops.append(expr([0, 0, 0], [w, 26, d], "y < 22*exp(-z/22)*(0.35+noise(x/27,2))*(0.3+0.7*smoothstep(%d,%d,abs(x-%d)-40))+3*noise(x/9,z/9)*exp(-z/50)-1" % (160, 60, w // 2 - 120), "snow", op="keep"))
     detail([ox, G, oz], ops, materials=M, name="lobby")
+    # a bag on its side dips under the floor, and a model replaces every block it touches: lay the tiles again
+    fill([EX1 + 1, G - 1, Z1 + 1], [EX2 - 1, G - 1, Z1 + 8], "chisel:laboratory:6")
     # dead light panels in the lobby ceiling, one flickering survivor
     call("set_blocks", {"blocks": [{"x": x, "y": G + 10, "z": Z1 + 4, "block": "minecraft:sea_lantern" if x == 6 else "chisel:laboratory:9"} for x in range(-12, 13, 6)]})
 
@@ -301,7 +304,8 @@ def roofworks():
     y0 = TOP + 1
     wings = ((-70, -23), (23, 70))
     v = Vox(tile=64)
-    for (a, b) in wings:                                       # a dark well under the glass
+    # a dark well under the glass. Not over the west gallery (x = -61..-23): concourse.py opens the slab there
+    for (a, b) in ((-70, -62), wings[1]):
         for x in range(a, b + 1):
             for z in range(104, 109):
                 v.set(x, TOP, z, "minecraft:concrete:15")

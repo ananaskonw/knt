@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Checks that no bit model has eaten into the normal blocks around it: floors, walls, pilasters.
+
+usage: holes.py            lists boxes that should hold no chiseled block but do
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import mcp  # noqa: E402
+
+# name: (from, to) of boxes that must be free of chiseled blocks
+BOXES = {
+    "lobby floor": ([-16, 99, 102], [16, 99, 109]),
+    "gallery floor": ([-61, 99, 104], [-18, 99, 108]),
+    "lift tower wall": ([-62, 100, 103], [-62, 113, 109]),
+    "gallery walls above the fronts": ([-61, 105, 103], [-18, 113, 103]),
+    "gallery south wall above the fronts": ([-61, 105, 109], [-18, 113, 109]),
+    "unit floors": ([-61, 99, 110], [-18, 99, 125]),
+    "unit ceilings": ([-61, 105, 110], [-18, 105, 125]),
+    "mall back wall": ([-75, 100, 126], [-18, 113, 126]),
+    "corridor raised floor": ([-75, 100, 110], [-63, 100, 112]),
+    "corridor south wall": ([-75, 100, 113], [-57, 104, 113]),
+    "vestibule ceiling": ([-22, 105, 104], [-18, 105, 108]),
+}
+COLUMNS = [(x, z) for x in (-56, -48, -40, -32, -24) for z in (103, 109)] + [(x, z) for x in (-56, -48, -40, -24) for z in range(110, 126)]
+
+
+def chiseled(a, b):
+    r = mcp.call("count_blocks", {"from": a, "to": b})
+    return sum(n for k, n in r["counts"].items() if k.startswith("chiselsandbits"))
+
+
+def main():
+    bad = 0
+    for name, (a, b) in BOXES.items():
+        n = chiseled(a, b)
+        if n:
+            bad += n
+            where = mcp.call("locate_blocks", {"blocks": ["chiselsandbits:*"], "from": a, "to": b, "limit": 12})
+            print("%-36s %3d  %s" % (name, n, where.get("positions")))
+    cols = []
+    for (x, z) in COLUMNS:
+        if chiseled([x, 100, z], [x, 104, z]):
+            cols.append((x, z))
+    if cols:
+        bad += len(cols)
+        print("pilasters and partitions:", cols)
+    print("holes:", bad)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
