@@ -18,19 +18,88 @@ SEED = 20261130
 SHOTS = os.environ.get("SHOTS", "/tmp/shots")
 
 # ---------------------------------------------------------------- layout (block coordinates, inclusive)
-ROAD_HALF = 6                      # asphalt spans z = -6..6, centre line z = 0
+ROAD_HALF = 6                      # asphalt spans 13 blocks; in front of the station that is z = -6..6
 GAS_LOT = (-34, -58, 34, -7)       # x1, z1, x2, z2: forecourt + store
 STORE = (-12, -54, 12, -38)        # outer walls of the store
 SHAFT = (7, -47, 10, -44)          # hole behind the counter, 4 x 4
-LOT = (-76, 13, 76, 96)            # megamall parking
-MALL = (-76, 101, 76, 126)         # megamall shell
-YARD = (-95, 93, -77, 118)         # floor of the service yard west of the mall, cut into the slope
-TERRAIN = (-232, -192, 232, 232)   # generated landscape
+# The megamall stands far down the road. Its scripts keep coordinates of their own, in which the road in front of the
+# lot is z = 0 again: LOT, MALL and YARD are in that frame, and MALL_SHIFT moves them into the world (see frames below).
+LOT = (-76, 13, 76, 96)            # megamall parking (mall frame)
+MALL = (-76, 101, 76, 126)         # megamall shell (mall frame)
+YARD = (-95, 93, -77, 118)         # floor of the service yard west of the mall, cut into the slope (mall frame)
+MALL_SHIFT = (0, 0, 176)           # mall frame -> world
+TERRAIN = (-256, -192, 271, 383)   # generated landscape (world)
+
+
+# ---------------------------------------------------------------- frames
+# Everything a stage sends to the game goes through the helpers below, and they add the shift of the current frame.
+# parking.py, parking_extra.py, mall.py and yard.py run in the mall frame; every other script runs in the world frame
+# and wraps what belongs to the mall in "with frame('mall'):". terrain.py answers in the current frame as well.
+FRAMES = {"world": (0, 0, 0), "mall": MALL_SHIFT}
+MALL_SCRIPTS = ("parking.py", "parking_extra.py", "mall.py", "yard.py")
+_shift = FRAMES["mall"] if os.path.basename(sys.argv[0]) in MALL_SCRIPTS else FRAMES["world"]
+
+
+def shift():
+    """(dx, dy, dz) of the current frame."""
+    return _shift
+
+
+class frame(object):
+    """with frame("mall"): ...   coordinates inside the block are local to that frame."""
+
+    def __init__(self, name):
+        self.new = FRAMES[name] if isinstance(name, str) else tuple(name)
+
+    def __enter__(self):
+        global _shift
+        self.old, _shift = _shift, self.new
+        return self
+
+    def __exit__(self, *exc):
+        global _shift
+        _shift = self.old
+
+
+def to_world(p):
+    return [p[0] + _shift[0], p[1] + _shift[1], p[2] + _shift[2]]
+
+
+def world_rect(r, name="mall"):
+    """A rectangle (x1, z1, x2, z2) of a frame in world coordinates."""
+    dx, _, dz = FRAMES[name]
+    return (r[0] + dx, r[1] + dz, r[2] + dx, r[3] + dz)
+
+
+_VEC_KEYS = ("from", "to", "origin", "center", "pos", "camera", "look_at", "dest")
+
+
+def _moved(args):
+    """A copy of tool arguments with every position moved into the world."""
+    if _shift == (0, 0, 0) or not args:
+        return args
+    dx, dy, dz = _shift
+    a = dict(args)
+    for k in _VEC_KEYS:
+        v = a.get(k)
+        if isinstance(v, (list, tuple)) and all(isinstance(c, (int, float)) for c in v):
+            if len(v) == 3:
+                a[k] = to_world(v)
+            elif len(v) == 2:                       # heightmap takes [x, z]
+                a[k] = [v[0] + dx, v[1] + dz]
+    if "origin" not in a and isinstance(a.get("blocks"), list):
+        a["blocks"] = [dict(b, x=b["x"] + dx, y=b["y"] + dy, z=b["z"] + dz) if isinstance(b, dict) and "x" in b else b
+                       for b in a["blocks"]]
+    if isinstance(a.get("orbit"), dict) and isinstance(a["orbit"].get("target"), (list, tuple)):
+        a["orbit"] = dict(a["orbit"], target=to_world(a["orbit"]["target"]))
+    if all(isinstance(a.get(k), (int, float)) for k in ("x", "y", "z")):
+        a["x"], a["y"], a["z"] = a["x"] + dx, a["y"] + dy, a["z"] + dz
+    return a
 
 
 # ---------------------------------------------------------------- game calls
 def call(tool, args=None, **kw):
-    return mcp.call(tool, args, **kw)
+    return mcp.call(tool, _moved(args), **kw)
 
 
 def cmd(*commands):
@@ -40,7 +109,7 @@ def cmd(*commands):
 def fill(a, b, block, **kw):
     args = {"from": list(a), "to": list(b), "block": block, "updates": False}
     args.update(kw)
-    return mcp.call("fill", args)
+    return mcp.call("fill", _moved(args))
 
 
 def clear(a, b):
@@ -68,17 +137,25 @@ def detail(origin, ops, materials=None, parts=None, vars=None, edit=False, name=
         args["edit"] = True
     args.update(kw)
     t = time.time()
-    r = mcp.call("detail_build", args)
+    r = mcp.call("detail_build", _moved(args))
     if not quiet:
         print("  detail %-22s %6s blocks %5.1fs" % (name, r.get("blocks_changed", r.get("blocks")), time.time() - t), flush=True)
     return r
 
 
-def shot(name, camera, look_at, width=1280, fov=None, settle=1500, quality=0.88):
+def shot(name, camera, look_at, width=1280, fov=None, settle=1500, quality=0.88, client=None):
+    """One screenshot into SHOTS. client = film_client_settings for this picture, set in the same request
+    (render_distance, gamma, time, fog_density): the settings belong to the game, not to a script, so say what a
+    picture needs. Underground: {"render_distance": 4, "gamma": 1.0}; outdoors: {"render_distance": 8, "gamma": 0.5}."""
     args = {"camera": list(camera), "look_at": list(look_at), "max_width": width, "settle_ms": settle, "quality": quality}
     if fov:
         args["fov"] = fov
-    r = mcp.call("screenshot", args, out=os.path.join(SHOTS, name))
+    out = os.path.join(SHOTS, name)
+    if client:
+        r = mcp.call("batch", {"steps": [{"tool": "film_client_settings", "args": dict(client)},
+                                         {"tool": "screenshot", "args": _moved(args)}]}, out=out)
+    else:
+        r = mcp.call("screenshot", _moved(args), out=out)
     return r.get("_images", [None])[0] if isinstance(r, dict) else None
 
 
@@ -170,7 +247,7 @@ class Vox:
                     palette[ch] = b
                 grid[y - y0][z - z0][x - x0] = ch
             layers = [["".join(row) for row in layer] for layer in grid]
-            mcp.call("build_voxels", {"origin": [x0, y0, z0], "voxels": {"palette": palette, "layers": layers}, "updates": updates})
+            mcp.call("build_voxels", {"origin": to_world([x0, y0, z0]), "voxels": {"palette": palette, "layers": layers}, "updates": updates})
             n += len(cells)
         print("  blocks %-22s %7d in %d tiles %5.1fs" % (name, n, len(tiles), time.time() - t0), flush=True)
         self.cells = {}
