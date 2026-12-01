@@ -12,7 +12,10 @@ way, a looted electronics store, a toy shop behind its grille, a pharmacy where 
 service corridor back into the receiving bay. Behind the lobby, under the one shutter that still went up, is the
 court: two storeys under a glazed lantern in the roof, a frozen fountain, two escalators to a balcony, the Christmas
 sleigh still hanging over it all. The town's evacuation point was here: camp beds, the desks, and a wall with the
-faces of the people nobody found. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
+faces of the people nobody found. East of the lobby the second gallery leads to the food court, where they were
+fed: the queue for the hot meals is still roped off, the sports shop was emptied of everything warm, the tables
+stand pushed together for the soup kitchen, and behind a wall of tables in the far corner is the camp of those who
+stayed. Fine detail is built with Chisels and Bits (16 bits per block) from vanilla and Chisel textures.
 
 ![Station at dusk](shots/00_station_dusk.jpg)
 
@@ -20,21 +23,25 @@ A plan of the set, drawn from the save by `map/tools/plan.py`. Red outlines are 
 
 ![Plan of the set](plan.png)
 
-More pictures are in `map/shots`. The newest part is the court behind the lobby of the mall:
+More pictures are in `map/shots`. The newest part is the east wing of the mall, the gallery and the food court:
+
+![East gallery](shots/41_east_gallery.jpg)
+
+![Food court](shots/45_food_court.jpg)
+
+![The camp in the food court](shots/47_food_court_camp.jpg)
+
+Before it came the court behind the lobby:
 
 ![Court](shots/33_court.jpg)
 
-![Escalator and the wall of the missing](shots/36_court_escalator.jpg)
-
 ![Court from the balcony](shots/39_court_from_the_balcony.jpg)
 
-Before it came the west gallery:
+The west gallery:
 
 ![West gallery](shots/24_west_gallery.jpg)
 
-![ELECTRO](shots/28_electro.jpg)
-
-And before that the service yard on the west side of the mall and the freight tunnel under it:
+And the service yard on the west side of the mall with the freight tunnel under it:
 
 ![Loading dock](shots/15_loading_dock.jpg)
 
@@ -91,6 +98,16 @@ spawning, no fire spread, no drops, `randomTickSpeed 0` so snow and ice stay as 
 | Court balcony, at the cinema | `/tp -14 107 116` |
 | Court balcony, at KIDS PLANET | `/tp 14 107 116` |
 | Court balcony, at the photo booth | `/tp -2.5 107 122.5` |
+| East gallery, inside the way in from the lobby | `/tp 19 100 106.5` |
+| East gallery, beside the queue | `/tp 30 100 107.3` |
+| East gallery, under the broken panes | `/tp 45.5 100 108.4` |
+| East gallery, at the tree | `/tp 60 100 108.5` |
+| East gallery, at the fire exit | `/tp 74 100 107` |
+| NORD SPORT, inside the door | `/tp 28.3 100 111` |
+| NORD SPORT, at the tent | `/tp 31.6 100 117.2` |
+| Food court, at the soup counter | `/tp 42.3 100 121.5` |
+| Food court, between the long tables | `/tp 54.5 100 116.5` |
+| Food court, in the camp | `/tp 72.5 100 113` |
 | Mall roof, by the stair hut | `/tp -20 115 119` |
 | East wall of the mall | `/tp 80 101 111` |
 | Truck across the road (east end) | `/tp 135 100 0` |
@@ -116,6 +133,14 @@ escalators stand still and can be climbed, a step at a time. They come out on th
 south and east side: the cinema on the west, KIDS PLANET on the east, both shut, a photo booth on the south side.
 The four units under the balcony's south arm (BAGS, JEWELS, PERFUME, SHOES) are shut as well.
 
+The east wing is through the opening in the lobby's east wall. The queue is roped off along the north side of the
+gallery, so keep to the south side: past NORD SPORT's open door leaf, round the benches, past the snow under the
+broken panes and along the tree to the fire exit at the far end, which is shut like the side entrance half way.
+NORD SPORT is entered through the door of its west bay; inside, the way to the tent and the counter is along the
+ski wall on the right. The food court is open to the gallery from the snow heap on: the first opening leads into
+the queue for the soup, between the ropes and the west wall. The camp lies behind the wall of tables; the way in
+is the last opening before the fire exit, and a lane between the beds and the column leads on to the counters.
+
 ## Filming notes
 
 - Snowfall: `/weather rain`. The biome is cold taiga, so it snows. Snow then also settles on bare asphalt within
@@ -131,7 +156,10 @@ The four units under the balcony's south arm (BAGS, JEWELS, PERFUME, SHOES) are 
   roof (by day the gallery is lit through the glass), one ceiling panel in ELECTRO and its blue screen, one panel
   behind the pharmacy counter and the green cross, one panel in the service corridor at the bay door. In the court
   (by day lit through the lantern in the roof): a rod lamp under each arm of the balcony, over the camp beds and
-  over the desks, and one ceiling panel over the west balcony. Rudolph's nose glows but lights nothing.
+  over the desks, and one ceiling panel over the west balcony. Rudolph's nose glows but lights nothing. In the east
+  wing (the gallery is lit through the glass by day): two of the six lamp cubes under the gallery roof, one ceiling
+  panel at the back of NORD SPORT, three in the food court (over the soup counter, in the noodle kitchen, over the
+  seats). The word FOOD over the food court and the four EXIT signs glow but light nothing.
 - The laboratory and the cave are dark on purpose. For building or scouting: `/effect @p night_vision 100000 0 true`.
 - Particles at the gate come from three command blocks under the hall floor (21..23, 40, 119). They run while the
   redstone blocks at z=118 are there: `/fill 21 40 118 23 40 118 air` stops them,

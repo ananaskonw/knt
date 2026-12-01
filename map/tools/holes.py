@@ -31,9 +31,23 @@ BOXES = {
     "balcony slab, east arm": ([12, 106, 111], [16, 106, 125]),
     "balcony slab, south arm": ([-11, 106, 121], [11, 106, 125]),
     "mall back wall behind the court": ([-17, 100, 126], [17, 113, 126]),
+    "east gallery floor": ([18, 99, 104], [75, 99, 108]),
+    "east gallery north wall above the fronts": ([18, 105, 103], [75, 113, 103]),
+    "east gallery south wall above the fronts": ([18, 105, 109], [75, 113, 109]),
+    "east wing, backing of the facade": ([18, 100, 102], [75, 113, 102]),
+    "east unit floors": ([18, 99, 110], [75, 99, 125]),
+    "east unit ceilings": ([18, 105, 110], [75, 105, 125]),
+    "east vestibule ceiling": ([18, 105, 104], [22, 105, 108]),
+    "east end bay ceiling": ([71, 105, 104], [75, 105, 108]),
+    "roof slab beside the east well": ([22, 114, 103], [71, 114, 103]),
+    "roof slab beside the east well, south": ([22, 114, 109], [71, 114, 109]),
+    "lobby east wall above the way in": ([17, 105, 102], [17, 113, 109]),
+    "mall back wall, east": ([18, 100, 126], [75, 113, 126]),
+    "mall east wall": ([76, 100, 102], [76, 113, 125]),
 }
 COLUMNS = [(x, z) for x in (-56, -48, -40, -32, -24) for z in (103, 109)] + [(x, z) for x in (-56, -48, -40, -24) for z in range(110, 126)] + \
-          [(x, 125) for x in (-16, -8, 0, 8, 16)]
+          [(x, 125) for x in (-16, -8, 0, 8, 16)] + \
+          [(x, z) for x in (24, 32, 40, 48, 56, 64, 72) for z in (103, 109)] + [(x, z) for x in (24, 40) for z in range(110, 126)]
 
 
 def chiseled(a, b):
