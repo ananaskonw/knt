@@ -27,6 +27,8 @@ public final class Model {
     private final PartSource lib;
     private final Map<String, Expr.Node> exprs = new HashMap<>();
     private JsonObject parts;
+    /** Cells outside this box (inclusive cell indices) are never written: the model's 'clip'. */
+    private int[] bound;
 
     private static final class Env {
         Xf xf;
@@ -68,6 +70,14 @@ public final class Model {
         env.scope = root;
         env.mode = ADD;
         if (spec.has("mat") && !spec.get("mat").isJsonNull()) env.mat = Mat.compile(spec.get("mat"), root);
+        if (spec.has("clip") && !spec.get("clip").isJsonNull()) {
+            double[] c = vec(spec.get("clip"), 6, "clip", false);
+            bound = new int[6];
+            for (int i = 0; i < 3; i++) {       // a cell belongs to the box when its centre does
+                bound[i] = (int) Math.ceil(Math.min(c[i], c[i + 3]) - 0.5);
+                bound[i + 3] = (int) Math.ceil(Math.max(c[i], c[i + 3]) - 0.5) - 1;
+            }
+        }
         runOps(ops, env);
     }
 
@@ -380,6 +390,15 @@ public final class Model {
         int x0 = (int) Math.floor(minx - 1e-6), x1 = (int) Math.ceil(maxx + 1e-6) - 1;
         int y0 = (int) Math.floor(miny - 1e-6), y1 = (int) Math.ceil(maxy + 1e-6) - 1;
         int z0 = (int) Math.floor(minz - 1e-6), z1 = (int) Math.ceil(maxz + 1e-6) - 1;
+        if (bound != null) {
+            x0 = Math.max(x0, bound[0]);
+            y0 = Math.max(y0, bound[1]);
+            z0 = Math.max(z0, bound[2]);
+            x1 = Math.min(x1, bound[3]);
+            y1 = Math.min(y1, bound[4]);
+            z1 = Math.min(z1, bound[5]);
+            if (x1 < x0 || y1 < y0 || z1 < z0) return;
+        }
         long vol = (long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
         if (vol <= 0) return;
         work += vol;

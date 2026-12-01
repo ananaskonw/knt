@@ -52,7 +52,17 @@ os.environ["PATH"] = os.pathsep.join([os.path.expanduser("~/.local/bin"), os.pat
 
 APT = ("xvfb xauth x11-xserver-utils x11-utils mesa-utils libgl1-mesa-dri libglx-mesa0 libgl1 libglu1-mesa libxrandr2 "
        "libxcursor1 libxi6 libxxf86vm1 libxrender1 libxtst6 libxinerama1 libopenal1 libasound2t64 libpulse0 libfreetype6 "
-       "fontconfig imagemagick").split()
+       "fontconfig imagemagick libjemalloc2").split()
+
+
+def jemalloc():
+    """With software OpenGL every chunk mesh lives in the process, and glibc's allocator keeps what the game frees: the
+    process then grows by about 1.5 GB more than it needs. jemalloc gives that memory back."""
+    for d in ("/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/usr/lib64", "/usr/lib"):
+        p = os.path.join(d, "libjemalloc.so.2")
+        if os.path.isfile(p):
+            return p
+    return None
 
 # The map needs the first three in the player's game as well. The rest is for filming and for MCP Bridge's film tools.
 MODS = {
@@ -171,7 +181,7 @@ def install_bridge(force=False):
 
 
 def setup():
-    if not (have("Xvfb") and have("xrandr") and have("glxinfo")):
+    if not (have("Xvfb") and have("xrandr") and have("glxinfo") and jemalloc()):
         env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
         sh(["apt-get", "update", "-qq"], env=env)
         sh(["apt-get", "install", "-y", "-qq", "--no-install-recommends"] + APT, env=env)
@@ -232,6 +242,8 @@ def start(block):
         with open(os.path.join(MC_DIR, "config", "mcpbridge_autoload.txt"), "w") as f:
             f.write(MC_SAVE)
     env = dict(os.environ, DISPLAY=MC_DISPLAY, LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe")
+    if jemalloc() and "LD_PRELOAD" not in env:
+        env.update(LD_PRELOAD=jemalloc(), MALLOC_CONF="background_thread:true,dirty_decay_ms:2000,muzzy_decay_ms:2000")
     cmd = ["portablemc", "--main-dir", MC_DIR, "start", "forge::" + FORGE, "--jvm", java8(),
            "--jvm-arg=-Xmx" + MC_HEAP, "--jvm-arg=-Xms1024M", "--jvm-arg=-XX:+UseG1GC", "--jvm-arg=-Dfml.queryResult=confirm",
            "--resolution", MC_RES, "-u", "Builder", "-i", "5b1f0c6e-3d1f-4c57-9c56-0f0d4a8f7a01"]

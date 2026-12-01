@@ -25,6 +25,8 @@ final class DetailHelp {
             + "vars {name: number|expr}      variables for expressions\n"
             + "parts {name: [ops] | {params:{name:default}, materials:{..}, ops:[..]}}   reusable sub models (saved ones: detail_part)\n"
             + "ops [..]                      drawn in order, later ops overwrite earlier ones\n"
+            + "clip [x1,y1,z1,x2,y2,z2]      nothing is drawn outside this box of model coordinates. A model replaces every block it touches, so a shape that dips "
+            + "into the floor or leans into a wall leaves a hole there: clip the model to its room. (clip on a single shape uses that shape's own coordinates.)\n"
             + "edit (false)                  true = load what is already in the touched blocks (tiles, bits, full blocks) and rebuild the changed blocks, so cut / paint / keep work on existing builds "
             + "(cut a window into a wall that is already there). false = stamp the model onto the world.\n"
             + "mode                          littletiles placement mode when edit is false: overwrite (default), normal (free space only), fill, all, overwrite_all, replace\n"

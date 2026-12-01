@@ -66,6 +66,7 @@ public final class DetailTools {
                         + "'grid':{'type':'integer','description':'units per block for littletiles: 1,2,4,8,16,32 (default 16)'},"
                         + "'materials':{'type':'object'},'mat':" + any + ",'vars':{'type':'object'},'parts':{'type':'object'},"
                         + "'ops':{'type':'array','items':{'type':'object'}},'edit':{'type':'boolean'},'mode':{'type':'string'},'full_blocks':{'type':'boolean'},"
+                        + "'clip':{'type':'array','items':{'type':'number'},'minItems':6,'maxItems':6,'description':'[x1,y1,z1,x2,y2,z2] in model units: nothing is drawn outside this box'},"
                         + "'dry_run':{'type':'boolean'},'preview':{'description':'true, a view name or a list of views: iso iso2 iso3 iso4 front back left right top'},"
                         + "'preview_size':{'type':'integer'}," + CoreTools.DIM + "},'required':['origin','ops']}",
                 false, DetailTools::build);

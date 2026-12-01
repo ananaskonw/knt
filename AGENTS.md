@@ -99,7 +99,7 @@ In block matchers (`locate_blocks`, `replace_blocks` keys) `minecraft:stone` mat
 | Tool | Notes |
 |---|---|
 | `detail_help` | Read once before the first `detail_build`. |
-| `detail_build` | Parametric models from small blocks: shapes, cuts, arrays, parts, procedural materials. Targets LittleTiles, Chisels and Bits or normal blocks. `dry_run` with `preview` returns images without changing the world. |
+| `detail_build` | Parametric models from small blocks: shapes, cuts, arrays, parts, procedural materials. Targets LittleTiles, Chisels and Bits or normal blocks. `dry_run` with `preview` returns images without changing the world. A model replaces every block it touches: `clip` `[x1,y1,z1,x2,y2,z2]` (model units) keeps it out of the floor and the walls around it. |
 | `detail_read` | Reads existing detail work as summary, boxes or layers. |
 | `detail_part` | Saves and loads reusable parts. |
 | `find_blocks` | Searches block ids by words. |
