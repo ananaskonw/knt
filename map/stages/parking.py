@@ -1,19 +1,22 @@
-"""Stage 60: the megamall parking lot. Asphalt and stall lines, snow in drifts and wind-swept lanes, lamp posts,
-cars under snow, cart corrals and stray carts, the fence, the entry with its gate, the sealed-off checkpoint by the mall.
+"""Stage 60: the megamall parking lot. Asphalt and stall lines, wind packed snow with ruts, footprints and plough windrows,
+lamp posts, cars under snow, cart corrals and stray carts, the fence, the entry with its gate, the sealed-off checkpoint by the mall.
 
 Run: python3 parking.py [part ...]     parts: surface lamps cars carts fence entry checkpoint (default: all)
 """
 import math
 import random
 import sys
+from functools import lru_cache
 
-from common import G, LOT, MALL, SEED, Vox, call, clear, detail, fbm, fill, rnd
+from common import G, LOT, MALL, SEED, Vox, call, clear, detail, fill, rnd
 from kit import B, box, cut, cyl, expr, group, line, mats, path, sphere, text, text_width
 
 X1, Z1, X2, Z2 = LOT
 ROWS = [20, 37, 54, 71]          # first z of each double row of stalls (5 + 5 blocks deep)
 STALL_X1, STALL_X2 = -66, 66     # stalls are 3 wide
 SPINE = (-5, 5)                  # central drive from the entry to the mall doors
+AISLES = (16.5, 33.5, 50.5, 67.5, 82.5)   # centre lines (z) of the drives between the rows
+WIND = (0.7071, 0.7071)          # the wind blows from the north-west: its direction over x (east) and z (south)
 M = mats({
     "glassd": "minecraft:stained_glass:15",
     "rustcar": {"mix": [["chisel:factory:1", 3], ["chisel:factory:14", 2], ["black", 1]], "scale": 3, "smooth": 2},
@@ -23,28 +26,232 @@ M = mats({
     "sand": "minecraft:sandstone",
     "canvas": "minecraft:wool:0",
     "olive": "minecraft:concrete:13",
+    # car paint as old cars wear it, and the materials of their trim
+    "p_white": "minecraft:concrete:0", "p_cream": "minecraft:quartz_block", "p_silver": "minecraft:concrete:8",
+    "p_gray": "minecraft:concrete:7", "p_black": "minecraft:concrete:15", "p_red": "minecraft:concrete:14",
+    "p_maroon": "minecraft:stained_hardened_clay:14", "p_navy": "minecraft:concrete:11", "p_green": "minecraft:concrete:13",
+    "p_brown": "minecraft:concrete:12", "p_petrol": "minecraft:concrete:9", "p_mustard": "minecraft:stained_hardened_clay:4",
+    "p_orange": "minecraft:stained_hardened_clay:1", "p_plum": "minecraft:stained_hardened_clay:10", "p_beige": "minecraft:stained_hardened_clay:0",
+    "p_taxi": "minecraft:concrete:4", "p_dusk": "minecraft:stained_hardened_clay:3",
+    "s_light": "minecraft:stained_hardened_clay:8", "s_mid": "minecraft:stained_hardened_clay:9", "s_dark": "minecraft:stained_hardened_clay:15",
+    "frost": {"mix": [["minecraft:packed_ice", 3], ["minecraft:snow", 2]], "scale": [2, 1, 2]},
+    "grille": {"stripes": ["black", "gray"], "axis": "y", "size": 1},
+    "lens": "minecraft:quartz_block",
+    "amber": "minecraft:stained_hardened_clay:1",
+    "cloth": "minecraft:wool:7",
+    "char": {"mix": [["black", 3], ["minecraft:coal_block", 2], ["chisel:factory:14", 1]], "scale": 2},
 })
+LINE = {"mix": [["white", 5], ["none", 2], ["lgray", 1]], "scale": 1}        # worn paint
+
+
+# ---------------------------------------------------------------- wind and snow
+def local_wind(yaw=0):
+    """The wind direction in the coordinates of a model that stands turned yaw degrees clockwise."""
+    a = math.radians(yaw)
+    return WIND[0] * math.cos(a) + WIND[1] * math.sin(a), -WIND[0] * math.sin(a) + WIND[1] * math.cos(a)
+
+
+def cap(at, size, seed=0, rim=2, bare=0.0, yaw=0, op="keep", mat="snow"):
+    """Wind crust on a flat top instead of a smooth lump: a slab size[1] bits thick in two flat levels, its rim broken
+    off in coarse chunks, the windward share `bare` of it swept clean."""
+    w, t, d = size
+    s = int(seed) % 89
+    cond = ("y < %g-(rand(x/4+%d,z/3) < 0.3)" % (t, s)) if t >= 2 else "y < %g" % t
+    if rim:
+        cond += " && (min(min(x,%g-x),min(z,%g-z)) > %g || rand(x/2+%d,z/2) > 0.42)" % (w, d, rim, s + 31)
+    if bare:
+        wx, wz = local_wind(yaw)
+        reach = (w * abs(wx) + d * abs(wz)) / 2.0
+        cond += " && (x-%g)*%.3f+(z-%g)*%.3f > %g+5*rand(x/3+%d,z/3)" % (w / 2.0, wx, d / 2.0, wz, reach * (2 * bare - 1) - 2.5, s + 53)
+    return expr(at, size, cond, mat, op=op)
+
+
+def tail(at, size, cx, cz, width, length, base, lift=2, seed=0, op="keep"):
+    """Drift tail in the lee of an obstacle at cx, cz (bits inside the box at, size): two flat plates on the snow,
+    `width` wide at the obstacle and tapering to a point `length` bits down the wind, the outline in coarse steps."""
+    wx, wz = WIND
+    s = "((x-%g)*%.3f+(z-%g)*%.3f)" % (cx, wx, cz, wz)
+    c = "abs((x-%g)*%.3f-(z-%g)*%.3f)" % (cx, wz, cz, wx)
+    o = []
+    for k, (f, up) in enumerate(((1.0, lift), (0.55, lift + 2))):
+        o.append(expr(at, size, "y < %g && %s > 0 && %s < %g*(1-%s/%g)+2*rand(x/3+%d,z/3)-1"
+                      % (base + up, s, c, width * f / 2.0, s, length * f, int(seed) % 83 + k), "snow", op=op))
+    return o
+
+
+def in_row(x, z):
+    """True inside a double row of stalls."""
+    return STALL_X1 <= x <= STALL_X2 and not SPINE[0] <= x <= SPINE[1] and any(r <= z <= r + 9 for r in ROWS)
+
+
+@lru_cache(maxsize=None)
+def _level(x, z):
+    # plough windrows: along the outer edges of the lot, and dumped at the heads of the rows beside the spine
+    if Z1 + 2 <= z <= Z2 - 8 and (x <= X1 + 1 or x >= X2 - 1) and X1 <= x <= X2 and rnd(x > 0, z // 6, 76) < 0.8:
+        return 4 + int(rnd(x, z, 77) * 3)
+    if abs(x) in (7, 8):
+        for r in ROWS:
+            if r + 1 <= z <= r + 8 and rnd(x > 0, r, 78) < 0.75:
+                return (3 if z in (r + 1, r + 8) else 4) + int(rnd(x, z, 77) * 3)
+    # everything else lies in streaks down the wind: scoured thin or bare, or drifted over
+    u, v = (x + z) * 0.7071 + (rnd(x, z, 71) - 0.5) * 3.0, (x - z) * 0.7071 + (rnd(x, z, 72) - 0.5) * 1.2
+    a = rnd(math.floor(u / 17.0), math.floor(v / 4.3), 73) < 0.36
+    b = rnd(math.floor((u + 6) / 11.0), math.floor((v + 1.7) / 3.1), 74) < 0.30
+    c = rnd(math.floor((u + 3) / 13.0), math.floor((v + 0.9) / 3.7), 75) < 0.24
+    if in_row(x, z):
+        return 3 if c and not (a or b) else 2 - a - b
+    if a or (b and SPINE[0] <= x <= SPINE[1]):
+        return 0
+    return 2 if c else 1
 
 
 def snow_depth(x, z):
-    """Snow on the open lot in eighths of a block (0 = swept bare by the wind)."""
-    lane = fbm(x / 46.0, z / 13.0, 3, 61)
-    if lane > 0.22:
-        return 0
-    d = 2.6 + 3.2 * (fbm(x / 23.0, z / 23.0, 3, 62) * 0.5 + 0.5) + 1.5 * max(0.0, -lane)
-    if lane > 0.1:
-        d *= (0.22 - lane) / 0.12
-    return max(0, min(7, int(d + 0.5)))
+    """Snow on the open lot in eighths of a block. Flat levels, no slopes: 0 bare asphalt, 1 a thin crust on the drives,
+    2 packed snow on the stalls, 3 a drift, 4 to 6 the lumps of a plough windrow."""
+    return _level(int(math.floor(x)), int(math.floor(z)))
 
 
-def ground_snow(ox, oz, nx, nz):
-    """Snow of the open lot as bit boxes, block by block the same height as the snow layers around."""
+@lru_cache(maxsize=None)
+def _cells(x, z):
+    """Heights in bits of the sixteen 4-bit cells of a block, rows north to south: the level of the block, its edge
+    broken off where a lower block adjoins, a windrow in lumps with flat tops."""
+    n = _level(x, z)
+    out = []
+    for b in range(4):
+        for a in range(4):
+            if n >= 4:
+                h = 2 * n + (-6, -2, 0, 2)[int(rnd((4 * x + a) // 2, (4 * z + b) // 2, 81) * 3.999)]
+                out.append(max(2, min(15, h - (2 if rnd(4 * x + a, 4 * z + b, 82) < 0.3 else 0))))
+                continue
+            h = n
+            for dx, dz, k in ((-1, 0, a), (1, 0, 3 - a), (0, -1, b), (0, 1, 3 - b)):
+                if k < 2:
+                    m = _level(x + dx, z + dz)
+                    if m < h and rnd(4 * x + a, 4 * z + b, 90 + dx + 3 * dz) < (0.5, 0.18)[k]:
+                        h = m
+            out.append(2 * h)
+    return tuple(out)
+
+
+def _lanes():
+    """Wheel tracks as (axis of travel, centre line in bits, first block, last block)."""
+    out = []
+    for zc in AISLES:
+        out += [("x", (zc - 1.7) * B, X1 + 2, X2 - 2), ("x", (zc + 1.7) * B, X1 + 2, X2 - 2)]
+    out += [("z", (0.5 - 1.9) * B, 6, 83), ("z", (0.5 + 1.9) * B, 6, 83), ("z", -71.0 * B, 15, 92), ("z", 72.0 * B, 15, 92)]
+    return out
+
+
+LANES = _lanes()
+
+
+@lru_cache(maxsize=None)
+def _ruts(x, z):
+    """Tyre ruts crossing a block as (i, k, w, d) in bits: two per lane on the drives, and the pairs left by cars
+    that backed out of a stall."""
+    out = []
+    for n, (axis, c, lo, hi) in enumerate(LANES):
+        along, across = (x, z) if axis == "x" else (z, x)
+        if not lo <= along <= hi or rnd(along // 7, n, 84) > 0.7:
+            continue
+        for side in (-11, 11):
+            p = int(round(c + side - 1.5)) - across * B
+            if -3 < p < B:
+                out.append((0, p, B, 3) if axis == "x" else (p, 0, 3, B))
+    if in_row(x, z):
+        for r in ROWS:
+            if r <= z <= r + 9:
+                south = z >= r + 5
+                for col in range((x - STALL_X1) // 3 - 1, (x - STALL_X1) // 3 + 1):
+                    if rnd(col, 2 * r + south, 85) < 0.12 and (z >= r + 6 if south else z <= r + 3):
+                        for side in (-11, 11):
+                            p = int(round((STALL_X1 + col * 3 + 2.0) * B + side - 1.5)) - x * B
+                            if -3 < p < B:
+                                out.append((p, 0, 3, B))
+    return tuple(out)
+
+
+_PRINTS = None
+
+
+def _prints():
+    """Footprints as {block: [(i, k, w, d), ..]}: trails from stalls towards the mall doors; some stop half way."""
+    global _PRINTS
+    if _PRINTS is None:
+        _PRINTS = {}
+        rng = random.Random(SEED + 96)
+        for _ in range(18):
+            row, col, south = rng.randint(0, 3), rng.randint(0, 43), rng.random() < 0.5
+            sx, sz = STALL_X1 + col * 3 + 2.0 + 1.2, ROWS[row] + (7.5 if south else 2.5)
+            tx, tz = rng.choice((-30.0, -2.0, 3.0, 31.0)) + rng.uniform(-2, 2), Z2 + 1.0
+            dist = math.hypot(tx - sx, tz - sz) * B
+            ux, uz = (tx - sx) * B / dist, (tz - sz) * B / dist
+            w, d = (2, 4) if abs(uz) > abs(ux) else (4, 2)
+            for n in range(int(dist * rng.choice((1, 1, 1, 0.6, 0.35)) / 10)):
+                side = 2.5 if n % 2 else -2.5
+                px, pz = int(sx * B + ux * n * 10 - uz * side), int(sz * B + uz * n * 10 + ux * side)
+                if rng.random() > 0.08:
+                    _PRINTS.setdefault((px // B, pz // B), []).append((px % B, pz % B, w, d))
+    return _PRINTS
+
+
+@lru_cache(maxsize=8192)
+def _bits(x, z):
+    """A block of the lot as 16 rows of 16 heights in bits, or None where it is one flat slab."""
+    cells, marks = _cells(x, z), _ruts(x, z) + tuple(_prints().get((x, z), ()))
+    if _level(x, z) >= 4:
+        marks = ()
+    if not marks and min(cells) == max(cells):
+        return None
+    g = [[cells[(k // 4) * 4 + i // 4] for i in range(B)] for k in range(B)]
+    pressed = set()
+    for (i0, k0, w, d) in marks:
+        for k in range(max(0, k0), min(B, k0 + d)):
+            for i in range(max(0, i0), min(B, i0 + w)):
+                pressed.add((i, k))
+    for (i, k) in pressed:
+        g[k][i] = max(0, g[k][i] - 2)
+    return g
+
+
+def _boxes(g):
+    """Merges a height grid into few boxes (i, k, w, d, h)."""
+    out, running = [], {}
+    for k in range(B + 1):
+        runs = set()
+        if k < B:
+            i = 0
+            while i < B:
+                j = i
+                while j < B and g[k][j] == g[k][i]:
+                    j += 1
+                if g[k][i]:
+                    runs.add((i, j - i, g[k][i]))
+                i = j
+        for key in [r for r in running if r not in runs]:
+            k0 = running.pop(key)
+            out.append((key[0], k0, key[1], k - k0, key[2]))
+        for key in runs:
+            running.setdefault(key, k)
+    return out
+
+
+def ground_snow(ox, oz, nx, nz, plain=True):
+    """The lot from block ox, oz over nx by nz blocks as bit boxes, bit for bit what surface() lays. A model replaces
+    the blocks it touches, so everything that stands on the lot starts with this. plain=False leaves out the blocks
+    that are one flat slab, which surface() lays as snow layers."""
     ops = []
     for i in range(nx):
         for k in range(nz):
-            n = snow_depth(ox + i, oz + k)
-            if n:
+            x, z = ox + i, oz + k
+            n, g = _level(x, z), _bits(x, z)
+            if g is not None:
+                ops += [box([i * B + a, 0, k * B + b], [w, h, d], "snow") for (a, b, w, d, h) in _boxes(g)]
+            elif n and plain:
                 ops.append(box([i * B, 0, k * B], [B, 2 * n, B], "snow"))
+            kind = stall_line(x, z) if n == 0 else None
+            if kind:
+                ops.append(box([i * B, 0, k * B], [2, 1, B] if kind == "x" else [B, 1, 2], LINE))
     return ops
 
 
@@ -64,29 +271,19 @@ def stall_line(x, z):
 def surface():
     clear([X1, G, Z1], [X2, G + 14, Z2])
     fill([X1, G - 1, Z1], [X2, G - 1, Z2 + 4], "chisel:basalt:7")
-    # painted lines first, only where the snow leaves them visible; then the snow itself
-    by_tile = {}
+    # flat blocks as snow layers, then everything with an edge, a rut, a footprint or a painted line as bits
     v = Vox()
     for x in range(X1, X2 + 1):
         for z in range(Z1, Z2 + 1):
-            n = snow_depth(x, z)
-            if n > 0:
+            n = _level(x, z)
+            if n and _bits(x, z) is None:
                 v.set(x, G, z, "minecraft:snow_layer:%d" % (n - 1))
-                continue
-            kind = stall_line(x, z)
-            if kind:
-                by_tile.setdefault((x // 32, z // 32), []).append((x, z, kind))
-    for (tx, tz), cells in sorted(by_tile.items()):
-        ops = []
-        for (x, z, kind) in cells:
-            lx, lz = (x - tx * 32) * B, (z - tz * 32) * B
-            worn = {"mix": [["white", 5], ["none", 2], ["lgray", 1]], "scale": 1}
-            if kind == "x":
-                ops.append(box([lx, 0, lz], [2, 1, 16], worn))
-            else:
-                ops.append(box([lx, 0, lz], [16, 1, 2], worn))
-        detail([tx * 32, G, tz * 32], ops, materials=M, name="lines", quiet=True)
     v.flush("lot snow", updates=False)
+    for tx in range(X1, X2 + 1, 32):
+        for tz in range(Z1, Z2 + 1, 32):
+            ops = ground_snow(tx, tz, min(32, X2 + 1 - tx), min(32, Z2 + 1 - tz), plain=False)
+            if ops:
+                detail([tx, G, tz], ops, materials=M, name="lot %d %d" % (tx, tz))
     # arrows and a striped hump on the spine, where it is bare
     ops = []
     for i, z in enumerate(range(24, 90, 17)):
@@ -94,7 +291,7 @@ def surface():
             ops.append(group([box([-1, 0, 0], [2, 1, 30], "white"), {"type": "prism", "points": [[-6, 30], [6, 30], [0, 40]], "axis": "y", "from": 0, "depth": 1, "mat": "white"}],
                              move=[(0 - X1) * B + 8 - (X1 % 1), 0, (z - Z1) * B]))
     if ops:
-        detail([X1, G, Z1], ops, materials=M, name="arrows")
+        detail([X1, G, Z1], ops, materials=M, name="arrows", edit=True)
     hump = [expr([0, 0, 0], [(SPINE[1] - SPINE[0] + 1) * B, 4, 16], "y < 3.2*sin(3.14*z/16)", {"stripes": ["yellow", "black"], "axis": "x", "size": 8})]
     detail([SPINE[0], G, 84], hump, materials=M, name="hump")
 
