@@ -4,12 +4,14 @@
 usage: catalog.py <out prefix> <family> [family ...]      e.g. catalog.py /tmp/cat1 chisel:factory chisel:laboratory
 Row = family (first family at the top), column = meta 0..15 from left to right. The wall is removed afterwards.
 """
+import os
 import sys
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import mcp  # noqa: E402
 
-X0, Y0, Z0 = 400, 101, 400
+# The wall must stand in chunks that are loaded: CATALOG_AT=x,y,z moves it near the player of another map.
+X0, Y0, Z0 = [int(c) for c in os.environ.get("CATALOG_AT", "400,101,400").split(",")]
 
 
 def main(argv):

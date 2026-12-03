@@ -1,0 +1,11 @@
+{
+  "save": "lazurit",
+  "regions": ["0.0"],
+  "level": {
+    "name": "Объект «Лазурит»",
+    "flat": "3;minecraft:bedrock,59*minecraft:stone,3*minecraft:dirt,minecraft:grass;6;",
+    "spawn": [256, 64, 300],
+    "seed": 19860426,
+    "day_time": 6000
+  }
+}

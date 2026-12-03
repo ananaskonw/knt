@@ -13,9 +13,11 @@
   game.py bridge    rebuild MCP Bridge when its sources changed and install the jar (--force rebuilds always)
 
 Environment: MC_DIR (default ~/mc), MC_SAVE (deepwinter), MC_DISPLAY (:99), MC_RES (1280x720), MC_HEAP (4096M, or
-2560M on a machine with less than 12 GB).
+2560M on a machine with less than 12 GB), MC_MAP (map: the folder of the map in this repository; lazurit/game.py
+sets it for the other map).
 """
 import filecmp
+import json
 import os
 import re
 import shutil
@@ -24,10 +26,24 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MAP_ROOT = os.path.dirname(HERE)
-REPO_ROOT = os.path.dirname(MAP_ROOT)
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
+# MC_MAP names the map's folder in the repository. A map other than Deep Winter carries a settings.json:
+# {"save": folder name in saves, "regions": ["0.0", ..] region files worth keeping, "level": {..} for make_level.py}
+MAP_ROOT = os.path.join(REPO_ROOT, os.environ.get("MC_MAP", "map"))
 sys.path.insert(0, HERE)
 import mcp  # noqa: E402
+
+
+def map_settings():
+    try:
+        with open(os.path.join(MAP_ROOT, "settings.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except OSError:
+        return {}
+
+
+SETTINGS = map_settings()
+
 
 def default_heap():
     """4 GB where there is room for it. With software OpenGL the game needs about 2.5 GB beside the Java heap, and a
@@ -41,7 +57,7 @@ def default_heap():
 
 
 MC_DIR = os.environ.get("MC_DIR", os.path.expanduser("~/mc"))
-MC_SAVE = os.environ.get("MC_SAVE", "deepwinter")
+MC_SAVE = os.environ.get("MC_SAVE") or SETTINGS.get("save", "deepwinter")
 MC_DISPLAY = os.environ.get("MC_DISPLAY", ":99")
 MC_RES = os.environ.get("MC_RES", "1280x720")
 MC_HEAP = os.environ.get("MC_HEAP") or default_heap()
@@ -118,6 +134,8 @@ soundCategory_master:0.0
 
 # Region files beyond the generated landscape hold nothing but untouched flat chunks.
 OUTSIDE = re.compile(r"^r\.(?!(?:-1|0)\.(?:-1|0)\.mca$)-?\d+\.-?\d+\.mca$")
+if SETTINGS.get("regions"):
+    OUTSIDE = re.compile(r"^r\.(?!(?:%s)\.mca$)-?\d+\.-?\d+\.mca$" % "|".join(re.escape(r) for r in SETTINGS["regions"]))
 SKIP = {"session.lock", "playerdata", "advancements", "stats", "level.dat_old", "DIM-1", "DIM1", "forcedchunks.dat"}
 BACKUP = re.compile(r"~\d+$")       # Blockbuster keeps older versions of a recording as name.dat~1, ~2, ...
 
@@ -207,7 +225,8 @@ def setup():
         if os.path.isfile(os.path.join(WORLD_DIR, "level.dat")):
             push()
         else:
-            sh([sys.executable, os.path.join(HERE, "make_level.py"), SAVE_DIR])
+            level = [os.path.join(MAP_ROOT, "settings.json")] if SETTINGS.get("level") else []
+            sh([sys.executable, os.path.join(HERE, "make_level.py"), SAVE_DIR] + level)
     print("setup done. Next: game.py start --wait")
 
 

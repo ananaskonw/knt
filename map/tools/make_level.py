@@ -62,16 +62,20 @@ def _payload(v):
     raise TypeError(type(v))
 
 
-def main(folder):
+def main(folder, level=None):
+    """level: optional {"flat", "spawn", "name", "seed", "day_time"} from a map's settings.json."""
+    level = level or {}
+    spawn = level.get("spawn", SPAWN)
     data = {
         "Version": {"Name": "1.12.2", "Id": 1343, "Snapshot": Byte(0)},
         "DataVersion": 1343,
-        "RandomSeed": Long(20261130),
-        "generatorName": "flat", "generatorVersion": 0, "generatorOptions": FLAT,
+        "RandomSeed": Long(level.get("seed", 20261130)),
+        "generatorName": "flat", "generatorVersion": 0, "generatorOptions": level.get("flat", FLAT),
         "GameType": 1, "MapFeatures": Byte(0),
-        "SpawnX": SPAWN[0], "SpawnY": SPAWN[1], "SpawnZ": SPAWN[2],
-        "Time": Long(0), "DayTime": Long(6000), "SizeOnDisk": Long(0), "LastPlayed": Long(int(time.time() * 1000)),
-        "LevelName": "Deep Winter", "version": 19133,
+        "SpawnX": spawn[0], "SpawnY": spawn[1], "SpawnZ": spawn[2],
+        "Time": Long(0), "DayTime": Long(level.get("day_time", 6000)), "SizeOnDisk": Long(0),
+        "LastPlayed": Long(int(time.time() * 1000)),
+        "LevelName": level.get("name", "Deep Winter"), "version": 19133,
         "clearWeatherTime": 0, "rainTime": 1000000, "raining": Byte(0), "thunderTime": 1000000, "thundering": Byte(0),
         "hardcore": Byte(0), "allowCommands": Byte(1), "initialized": Byte(1),
         "Difficulty": Byte(0), "DifficultyLocked": Byte(0),
@@ -85,4 +89,9 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    lvl = None
+    if len(sys.argv) > 2:
+        import json
+        with open(sys.argv[2], encoding="utf-8") as fh:
+            lvl = json.load(fh).get("level")
+    main(sys.argv[1], lvl)
