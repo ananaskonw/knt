@@ -195,17 +195,17 @@ def shot(name, camera, look_at, width=1280, fov=None, settle=1500, quality=0.88)
 
 def sheet(name, views, nv=False, width=640):
     """Several small pictures tiled into one: views = [(camera, look_at) or (camera, look_at, fov), ...].
-    nv=True gives the player night vision meanwhile, so that dark rooms can be judged."""
+    nv=True gives the player night vision, so that dark rooms can be judged; nv=False shows the real light.
+    Builders share one game: a lock makes the sheets take turns, so each is taken in the light it asked for."""
+    import fcntl
     import subprocess
     files = []
-    if nv:
-        cmd("effect Builder minecraft:night_vision 100000 0 true")
-    try:
+    os.makedirs(SHOTS, exist_ok=True)
+    with open(os.path.join(SHOTS, ".camera.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        cmd("effect Builder minecraft:night_vision 100000 0 true" if nv else "effect Builder clear")
         for i, v in enumerate(views):
-            files.append(shot("_%s_%d" % (name, i), v[0], v[1], width=width, fov=v[2] if len(v) > 2 else 85, settle=3000 if i else 4500))
-    finally:
-        if nv:
-            cmd("effect Builder clear")
+            files.append(shot("_%s_%d" % (name, i), v[0], v[1], width=width, fov=v[2] if len(v) > 2 else 85, settle=2500 if i else 4000))
     out = os.path.join(SHOTS, name + ".jpg")
     cols = 1 if len(files) == 1 else 2 if len(files) <= 4 else 3
     subprocess.run(["montage"] + files + ["-tile", "%dx" % cols, "-geometry", "+2+2", "-background", "black", out], check=True)
