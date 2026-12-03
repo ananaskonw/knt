@@ -30,6 +30,10 @@ def shell(w,x,z,xx,zz,f,h,medical=False):
     for y,m in ((f+1,'teal'),(f+2,'quartz' if medical else 'panel'),(f+3,'ceramic' if medical else 'cast')):
         w.fill(x,y,z,xx,y,z,m); w.fill(x,y,zz,xx,y,zz,m)
         w.fill(x,y,z,x,y,zz,m); w.fill(xx,y,z,xx,y,zz,m)
+    if medical:
+        for yy,material in ((1,'labtile'),(2,'quartz'),(3,'ceramic'),(4,'ceramic')):
+            w.fill(x,f+yy,z,xx,f+yy,z,material);w.fill(x,f+yy,zz,xx,f+yy,zz,material)
+            w.fill(x,f+yy,z,x,f+yy,zz,material);w.fill(xx,f+yy,z,xx,f+yy,zz,material)
     # Formwork bays, not random holes: cracks concentrate at the cold joints.
     for X in range(x+2,xx,5):
         for Z in (z,zz):
@@ -60,8 +64,8 @@ def excavation(w):
     w.fill(44,F+1,11,45,F+3,12,'air')
     w.fill(40,S+1,10,40,S+3,12,'air')
     for X in (20,21):
-        w.fill(X,F+1,21,X,F+4,30,'glass')
-        for Z in (20,25,31):w.fill(X,F+1,Z,X,F+4,Z,'plate')
+        w.fill(X,F+1,21,X,F+4,30,'air')
+        for Z in (20,31):w.fill(X,F+1,Z,X,F+4,Z,'plate')
     # A ladder with a flush surface hatch; no flying or 1.12 swimming pose required.
     w.fill(5,F+1,45,5,S+1,45,'air');w.fill(4,F+1,45,4,S,45,'mossbrick')
     w.fill(5,F+1,45,5,S,45,'ladder:5');w.block(5,S+1,45,'trapdoor:3')
@@ -90,7 +94,7 @@ def stair(w):
         elif k%4==2:lo,hi=(37,yy+1,9),(32,y+1,9)
         else:lo,hi=(32,yy+1,9),(32,y+1,14)
         rail(p,tuple(v*16 for v in lo),tuple(v*16 for v in hi),13,'oxide')
-        s=Part(w,30 if k%2==0 else 38,y+2,8 if k%2 else 15)
+        s=Part(w,30 if k%2==0 else 39,y+3.25,8 if k%2 else 15.85,1 if k%2 else 3)
         s.box(1,0,0,10,8,3,'rubber');s.box(2,2,3,9,6,5,'alarm')
         for j in (3,6):s.box(j,1,5,j+1,7,6,'steel')
     for X,Z in ((30,8),(38,14)):

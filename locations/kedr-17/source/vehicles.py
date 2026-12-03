@@ -43,6 +43,8 @@ def cargo(p):
     for x in (7,22):p.line((x,31,81),(x+11,35,81),1,'rubber')
     p.box(3,28,63,36,39,64,'jade');p.box(10,30,62,30,38,64,'smoke')
     p.box(3,15,81,37,21,105,'olive');p.box(8,21,83,31,26,100,'gunmetal')
+    p.box(10,23,83,15,29,91,'oxide');p.box(23,24,93,29,29,99,'gunmetal')
+    p.path([(6,20,83),(4,35,90),(4,39,97)],1,'steel')
     for z in range(85,98,3): p.box(12,26,z,25,28,z+1,'oxide')
     for k in range(18):p.box(3,23+k,102-k//3,37,25+k,104-k//3,'olive')
     p.box(4,14,104,36,23,106,'rubber')

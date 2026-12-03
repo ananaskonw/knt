@@ -82,6 +82,11 @@ def command(w):
     p.path([(4,10,4),(13,10,4),(19,13,4),(27,12,4),(32,23,4),(35,6,4),(40,17,4),(48,11,4),(63,11,4)],1,'phosphor')
     p.text(68,16,3,'04:12','amber');p.text(67,6,3,'КАНАЛ','mint')
     for xx in (22,34):extinguisher(Part(w,xx,y+.5,32.85,2))
+    window=Part(w,21,F+1,21)
+    window.box(8,2,0,10,62,160,'clear')
+    for zoff in (0,79,158):
+        window.box(7,0,zoff,12,64,zoff+2,'gunmetal')
+        for yy in (3,29,60):window.box(11,yy,zoff,14,yy+2,zoff+3,'steel')
     for z in range(21,31):
         p=Part(w,21.95,F+1,z,3)
         p.box(0,0,0,16,3,2,'gunmetal');p.box(0,60,0,16,64,2,'gunmetal')
@@ -115,10 +120,10 @@ def tank(p,broken,seed):
         xx,zz=round(cx+r*cos(b)),round(cz+r*sin(b))
         if broken and (-.85<cos(a-.5)<.75 or sin(a)>.1):
             ht=3+(i*19%14)
-            p.box(min(x,xx),6,min(z,zz),max(x,xx)+1,ht+6,max(z,zz)+1,'blueglass')
+            p.box(min(x,xx),6,min(z,zz),max(x,xx)+1,ht+6,max(z,zz)+1,'clear')
             if i%6<2:p.box(x,65-i%10,z,x+1,71,z+1,'glass')
         else:
-            p.box(min(x,xx),6,min(z,zz),max(x,xx)+1,71,max(z,zz)+1,'blueglass' if seed%2 else 'glass')
+            p.box(min(x,xx),6,min(z,zz),max(x,xx)+1,71,max(z,zz)+1,'clear')
     for dx,dz in ((-21,0),(21,0),(0,-21),(0,21)):
         p.box(cx+dx-1,4,cz+dz-1,cx+dx+2,72,cz+dz+2,'gunmetal')
         for yy in (11,35,65):p.box(cx+dx-2,yy,cz+dz-2,cx+dx+3,yy+2,cz+dz+3,'steel')
@@ -282,6 +287,8 @@ def reactor(w):
         center.cylinder(0,yy,0,45,4,'gunmetal','y',37)
         center.cylinder(0,yy+4,0,45,2,'copper','y',40)
         center.cylinder(0,yy+6,0,43,2,'oxide','y',38)
+    helix=[(round(43*cos(k*pi/36)),28+round(k*.35),round(43*sin(k*pi/36))) for k in range(289)]
+    center.path(helix,2,'copper')
     for i in range(8):
         a=i*pi/4; x,z=round(40*cos(a)),round(40*sin(a))
         center.box(x-3,10,z-3,x+4,137,z+4,'gunmetal')
@@ -294,10 +301,15 @@ def reactor(w):
             a=i*2*pi/152;b=(i+1)*2*pi/152
             if i%19 in (0,1,18) or (j==1 and i in range(7,18)):continue
             x,z,xx,zz=[round(37*f) for f in (cos(a),sin(a),cos(b),sin(b))]
-            center.box(min(x,xx),26+40*j,min(z,zz),max(x,xx)+1,57+40*j if j<2 else 130,max(z,zz)+1,'blueglass')
+            center.box(min(x,xx),26+40*j,min(z,zz),max(x,xx)+1,57+40*j if j<2 else 130,max(z,zz)+1,'clear')
     center.cylinder(0,137,0,44,4,'plate');center.cylinder(0,141,0,38,3,'copper','y',31)
     center.cylinder(0,141,0,20,3,'grate');center.cylinder(0,10,0,8,128,'aqua','y',5)
-    shard(center,0,25,0,18,78,5,True);shard(center,-14,38,5,9,41,-8,True)
+    for yy in (16,56,96,129):
+        center.cylinder(0,yy,0,35,2,'aqua','y',33)
+    for angle in (0,2,4):
+        a=angle*pi/3
+        center.box(round(27*cos(a)),20,round(27*sin(a)),round(27*cos(a))+2,130,round(27*sin(a))+2,'ice')
+    shard(center,0,19,0,22,95,6,True);shard(center,-14,38,5,9,41,-8,True)
     shard(center,12,47,-5,8,44,9,True);shard(center,5,81,1,7,37,-6,True)
     for i in range(8):
         a=i*2*pi/8

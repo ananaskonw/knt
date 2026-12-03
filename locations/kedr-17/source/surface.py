@@ -28,17 +28,11 @@ def buildings(w):
                 w.fill(x,S+4,z,x,S+5,z,'air')
     for x in range(21,45):
         for z in (7,40):
-            for y in range(S+1,ridge(x)+1):
+            for y in range(S+1,S+7):
                 w.block(x,y,z,'cast' if y<=S+5 else 'rust' if (x//4)%3==1 else 'plate')
     w.fill(29,S+1,40,36,S+5,40,'air')
     w.fill(22,S+1,16,43,S+5,16,'cast')
     w.fill(30,S+1,16,33,S+4,16,'air')
-    for x in range(20,46):
-        y=ridge(x)
-        for z in range(6,42):
-            if roofglass(x,z):
-                if (x+3*z)%13 not in (2,5,7):w.block(x,y,z,'glass')
-            else:w.block(x,y,z,'flake' if (x+z//9)%5==0 else 'plate')
     # A small heated guard lodge was added after the original concrete contract.
     w.fill(45,S,52,52,S+4,59,'brick');w.fill(46,S+1,53,51,S+3,58,'air')
     w.fill(45,S+1,55,45,S+3,56,'air')
@@ -53,10 +47,12 @@ def buildings(w):
     for z in range(2,55):
         for x in (10,58):
             if x==58 and 29<=z<=33:continue
+            w.block(x,S,z,'cast')
             w.fill(x,S+1,z,x,S+2,z,'fencewire')
     for x in range(10,59):
         for z in (2,54):
             if z==54 and (36<=x<=44 or 45<=x<=52):continue
+            w.block(x,S,z,'cast')
             w.fill(x,S+1,z,x,S+2,z,'fencewire')
 
 
@@ -70,6 +66,38 @@ def sash(p,w=48,h=32,damage=1):
             else:
                 for k in range(3):p.box(x+2+k,y,1,x+3+k,y+max(1,5-k*2),2,'glass')
     for y in range(12,h,12):p.box(0,y,0,w,y+1,3,'steel')
+
+
+def pitched_roof(w):
+    rng=Random(1981)
+    for x in range(20,46):
+        for z in range(6,42):
+            sheet=(x//2*19+z//4*7)%31
+            metal='zinc' if sheet<12 else 'patina' if sheet<23 else 'tar' if sheet<27 else 'oxide'
+            damaged=(x+3*z)%13 in (2,5,7)
+            skylight=roofglass(x,z)
+            p=Part(w,x,S+7,z)
+            for u in range(0,16,2):
+                along=(x-20)*16+u
+                y=4+min(along,415-along)//3
+                crest=1 if u in (2,10) else 0
+                if skylight:
+                    if not damaged: p.box(u,y,0,u+2,y+1,16,'clear')
+                    p.box(u,y-1,0,u+2,y+2,2,'gunmetal')
+                    if u==0:p.box(u,y-1,0,u+1,y+2,16,'steel')
+                    if damaged and u<6:p.box(u,y,1,u+2,y+1,5-u//2,'glass')
+                else:
+                    p.box(u,y+crest-2,0,u+2,y+crest,16,metal)
+                    if z%4==1:p.box(u,y+crest,0,u+2,y+crest+1,2,'oxide' if sheet%5==0 else 'gunmetal')
+                    w.sunshield.add((x,S+7+(y+crest-1)//16,z))
+                if z in (7,40) and 21<=x<=44:
+                    p.box(u,0,0,u+2,y,16,'form' if (x+z)%6==1 else 'cast')
+                if (z in (6,41) or sheet==27) and not skylight and rng.randrange(4)==0:
+                    p.box(u,y+crest,6,u+2,y+crest+1,rng.randrange(9,16),'oxide')
+            if z in (10,21,31):p.box(3,0,6,5,2,10,'gunmetal')
+    cap=Part(w,32,S+11,6)
+    cap.box(9,6,0,23,8,576,'gunmetal')
+    cap.box(13,8,0,20,10,576,'zinc')
 
 
 def warehouse(w):
@@ -98,10 +126,7 @@ def warehouse(w):
             xx=min(348,x+25);h2=round(4+min(xx,350-xx)*.325)
             p.line((x,ht if (x//25)%2 else 2,1),(xx,2 if (x//25)%2 else h2,1),2,'oxide')
         if i in (1,3,4):lamp(p.sub(110,-3,0),36,i!=3,3)
-    for x in range(20,46):
-        p=Part(w,x,ridge(x)+1,6)
-        for z in range(0,36):
-            if not roofglass(x,z+6) and z%9!=8:p.box(4,0,z*16,6,2,(z+1)*16,'oxide' if x%6==2 else 'gunmetal')
+    pitched_roof(w)
     for x,z in ((24,12),(40,18),(40,35)):
         p=Part(w,x,ridge(x)+1,z)
         p.cylinder(8,0,8,6,9,'steel');p.cylinder(8,9,8,9,2,'gunmetal')
@@ -134,7 +159,7 @@ def warehouse(w):
     for x,z in ((25,35),(24,34),(38,33),(39,34)):crate(Part(w,x,S+1,z),15,15,15)
     for x in (22,36):
         container(Part(w,x,S+1,17),81,81,42,'oxide' if x==22 else 'viridian',False)
-    container(Part(w,29,S+1,17),79,92,51,'redlead',True)
+    container(Part(w,29.6,S+1,17),90,92,51,'redlead',True)
     vault(w)
 
 
@@ -162,6 +187,7 @@ def vault(w):
         p.box(x,0,0,x+4,68,16,'gunmetal')
     p.box(-4,64,0,68,69,16,'bolts')
     # The leaf has run beyond its recess. The left-hand two metres remain passable.
+    p=p.sub(-4,0,0)
     p.box(32,0,3,96,63,14,'gunmetal')
     p.box(35,3,14,93,59,16,'steel')
     p.box(39,7,16,89,55,18,'jade')

@@ -1,6 +1,6 @@
 """Period paints sit on real Chisel stock; the last field is lamp emission."""
 STOCK = {
-    'air':'air', 'stone':'stone', 'cast':'stone:5', 'tile':'stone:6',
+    'air':'air', 'stone':'stone', 'cast':'concrete:8', 'form':'chisel:concrete_lightgray:7', 'shutter':'chisel:concrete_lightgray:15', 'fracture':'chisel:concrete_lightgray:0', 'clear':'chisel:glass:5', 'tile':'stone:6',
     'crack':'stonebrick:2', 'mossbrick':'stonebrick:1', 'brick':'brick_block',
     'panel':'chisel:laboratory', 'ceramic':'chisel:laboratory:5',
     'labtile':'chisel:laboratory:6', 'checker':'chisel:laboratory:8',
@@ -29,13 +29,14 @@ PAINT = {
     'chalk':0xe2e1d0, 'mossfelt':0x566645, 'slate':0x667782, 'linen':0xc4bd9f,
     'ochre':0xae873d, 'dryblood':0x663d36, 'asphalt':0x424443, 'mud':0x584c3c,
     'skyblue':0x78aec4, 'ochreblue':0x395f86, 'plum':0x755163,
+    'zinc':0x75817e, 'patina':0x66756d, 'tar':0x444c4c, 'rain':0x80827a, 'spall':0x999789,
     'phosphor':0x8cffb6, 'aqua':0x74ddff, 'amber':0xffb84c, 'alarm':0xff6655,
     'tube':0xfff0c2, 'ice':0xc9fcff,
 }
 GLOW = {'phosphor','aqua','amber','alarm','tube','ice'}
 def specification(m):
     if m in PAINT:
-        return 'minecraft:concrete', PAINT[m], m in GLOW
+        return ('minecraft:sea_lantern' if m in GLOW else 'minecraft:concrete'), PAINT[m], m in GLOW
     s = STOCK.get(m, m)
     if s.split(':')[0] not in ('minecraft','chisel','littletiles'):
         s = 'minecraft:' + s

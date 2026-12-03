@@ -62,13 +62,17 @@ class Region:
 class World:
     def __init__(self, base):
         self.level = n.load(Path(base)/'level.dat')
+        if int(self.level['Data']['RandomSeed']) != 1986111703 or 'Player' in self.level['Data']:
+            raise ValueError('Use the unmodified dedicated-server survey seed described in the field guide.')
         ids = self.level['FML']['Registries']['minecraft:blocks']['ids']
         self.ids = {str(t['K']): int(t['V']) for t in ids}
+        self.names = {v:k for k,v in self.ids.items()}
         self.region = Region(Path(base)/'region/r.-1.0.mca')
         self.blocks = np.zeros((H,N,N), dtype='uint16')
         self.chunks = {}
         self.micro, self.entities = {}, {}
         self.materials, self.material_index = ['air'], {'air':0}
+        self.sunshield=set()
         self.host = self.state('littletiles:blocklittletiles')
         for z in range(LOW,HIGH,16):
             for x in range(LOW,HIGH,16):
@@ -127,8 +131,11 @@ class World:
                         old=self.at(x,y,z)
                         # Inlays in full blocks keep the original backing.
                         if old and old!=self.host:
-                            ns=next(k for k,v in self.ids.items() if v==old>>4)
-                            bg=self.material(ns+(':'+str(old&15) if old&15 else ''))
+                            ns=self.names[old>>4]
+                            if ns in ('minecraft:water','minecraft:flowing_water','minecraft:trapdoor','minecraft:ladder',
+                                      'minecraft:stone_brick_stairs','chisel:ironpane'):
+                                continue  # Keep fluid, connections, collision and interactive state native.
+                            bg=0 if ns=='minecraft:tallgrass' else self.material(ns+(':'+str(old&15) if old&15 else ''))
                         else: bg=0
                         a=self.micro[key]=np.full((16,16,16),bg,'u1')
                         self.blocks[y,z-LOW,x-LOW]=self.host
@@ -164,7 +171,7 @@ class World:
                 if tint is not None: t['color']=n.Int(tint-0x1000000)  # opaque ARGB
                 if glow:
                     t['glowing']=n.Byte(1)
-                    emit[y,z-LOW,x-LOW]=max(emit[y,z-LOW,x-LOW], 13 if self.materials[mi] in ('tube','ice') else 8)
+                    emit[y,z-LOW,x-LOW]=max(emit[y,z-LOW,x-LOW], 15 if self.materials[mi] in ('tube','ice','aqua') else 13 if self.materials[mi]=='phosphor' else 10)
                 tiles.append(t)
             self.entity(x,y,z,'minecraft:littletilestileentity',grid=n.Int(16),content=n.Compound(tiles=tiles))
         for (x,y,z),e in self.entities.items(): chunk_tiles[(x//16*16,z//16*16)].append(e)
@@ -201,11 +208,12 @@ class World:
     def lighting(self,light):
         ids=self.blocks>>4
         opacity=np.full(4096,15,'i1')
-        for name in ('air','glass','stained_glass','iron_bars','glass_pane','ladder','trapdoor','wall_sign','standing_sign','web','tallgrass','deadbush','brown_mushroom','red_mushroom','vine','torch','carpet','stone_button','spruce_fence','iron_trapdoor','redstone_torch','rail','double_plant','chest','stone_brick_stairs','stone_stairs','stone_slab','spruce_stairs','littletiles:blocklittletiles','chisel:ironpane'):
+        for name in ('air','glass','clear','stained_glass','iron_bars','glass_pane','ladder','trapdoor','wall_sign','standing_sign','web','tallgrass','deadbush','brown_mushroom','red_mushroom','vine','torch','carpet','stone_button','spruce_fence','iron_trapdoor','redstone_torch','rail','double_plant','chest','stone_brick_stairs','stone_stairs','stone_slab','spruce_stairs','littletiles:blocklittletiles','chisel:ironpane'):
             opacity[self.state(name)>>4]=0
         for name,k in [('leaves',1),('leaves2',1),('water',3),('flowing_water',3),('minecraft:ice',3)]:
             opacity[self.state(name)>>4]=k
         op=opacity[ids]
+        for x,y,z in self.sunshield: op[y,z-LOW,x-LOW]=15
         sky=np.zeros_like(light)
         direct=np.full((N,N),15,'i1')
         height=np.zeros((N,N),'i4')
@@ -234,12 +242,12 @@ class World:
         x,z=X0+55,Z0+77
         y=1+max(h for h in range(S-6,S+8) if self.at(55,h,77)!=0)
         d.update(LevelName=n.String('КЕДР-17  /  Kedr-17'),SpawnX=n.Int(x),SpawnY=n.Int(y),SpawnZ=n.Int(z),
-                 DayTime=n.Long(11150),Time=n.Long(11150),GameType=n.Int(2),allowCommands=n.Byte(1),
+                 DayTime=n.Long(12280),Time=n.Long(12280),GameType=n.Int(2),allowCommands=n.Byte(1),
                  Difficulty=n.Byte(0),raining=n.Byte(0),thundering=n.Byte(0))
         for k,v in {'doDaylightCycle':'false','doWeatherCycle':'false','doMobSpawning':'false','mobGriefing':'false',
                     'doFireTick':'false','randomTickSpeed':'0','spawnRadius':'0','keepInventory':'true'}.items():
             d['GameRules'][k]=n.String(v)
-        d['Player']=n.Compound(Pos=n.List[n.Double]([x+.5,y+.05,z+.5]),Rotation=n.List[n.Float]([153.,2.]),
+        d['Player']=n.Compound(Pos=n.List[n.Double]([x+.5,y+.05,z+.5]),Rotation=n.List[n.Float]([136.,2.]),
                     Motion=n.List[n.Double]([0.,0.,0.]),OnGround=n.Byte(1),Dimension=n.Int(0),Health=n.Float(20),
                     foodLevel=n.Int(20),Air=n.Short(300),Fire=n.Short(-20),playerGameType=n.Int(2),
                     Inventory=n.List[n.Compound](),abilities=n.Compound(flying=n.Byte(0),mayfly=n.Byte(0),mayBuild=n.Byte(0),
