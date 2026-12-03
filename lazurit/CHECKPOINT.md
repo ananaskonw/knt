@@ -97,14 +97,18 @@ any order. `land.py terrain`, `yard` and `shell.py` flatten what the zones built
 |---|---|---|
 | `lz.py` | library | Layout, game calls that survive a restart, `detail`, `preview`, `sheet`, materials `M`, stencil font (Latin and Cyrillic). |
 | `kitb.py` | library | House style of the bunker: `cladding`, `ceiling_light`, `door_frame`, `door_leaf`, `pipe`, `valve`, `sign`, `stripes`, `mount` / `room_walls` for the four walls. |
-| `land.py` | built | Relief, mound, 3300 trees, 29000 plants, road bed. Normal blocks. |
+| `land.py` | built | Relief, mound, 3300 trees, 29000 plants, road bed. Normal blocks. `land.relay(x1, z1, x2, z2)` puts a box of ground and its plants back for a zone that builds again. |
 | `shell.py` | built | The rooms as concrete boxes, doorways, the window opening. |
 | `core.py` | built | Stairwell, flights (bits), landings, shaft cage, hangar back wall, sill steps, hangar floor slab. |
+| `fx.py` | built, run last | Flicker, sparks and drips from the lists `FLICKER`, `SPARKS`, `DRIPS` in the zone scripts: command blocks and forty marker armour stands in a hidden room under the corridor (x=254..265, y=18..22, z=246..253). `fx.py off` removes them. |
 | `corridor.py` | started | Wall finish and seven strip lights only. |
+| `fence.py`, `gate.py`, `yard.py` | started | Partial scripts of builders that were cut off; nothing of theirs stands in the world. |
 
 ## Zones
 
-Each zone is one script in `lazurit/stages`, owned by one builder. A zone is a box; build only inside yours.
+Each zone is one script in `lazurit/stages`, owned by one builder, and has a full brief in `lazurit/briefs`
+(what it must hold, where, how it should look). `lazurit/BUILDERS.md` is the common instruction for a builder.
+A zone is a box; build only inside yours.
 
 | Script | Box (blocks) | Must hold |
 |---|---|---|
