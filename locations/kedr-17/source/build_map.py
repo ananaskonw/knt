@@ -6,6 +6,7 @@ from surface import buildings,lodge,perimeter,warehouse
 from terrain import ground,nature
 from vehicles import wrecks
 from science import command,lab,cellblock,reactor
+from personnel import archives,medical,barracks
 
 
 def main():
@@ -19,6 +20,7 @@ def main():
     warehouse(w);lodge(w);perimeter(w);wrecks(w)
     stair(w);passage_detail(w)
     command(w);lab(w);cellblock(w);reactor(w)
+    archives(w);medical(w);barracks(w)
     print(f'Saved {w.finish(args.output):,} LittleTiles host positions to {args.output}')
 
 
