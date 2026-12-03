@@ -134,6 +134,22 @@ def apron_block(x, z):
     return "chisel:concrete_lightgray:0" if slab < 0.3 else "minecraft:concrete:8" if slab < 0.75 else "chisel:concrete_lightgray:7"
 
 
+def top_block(x, z):
+    """The top ground block of a column, inside or outside the fence."""
+    d = road_dist(x, z)
+    if in_rect(x, z, FENCE):
+        if in_rect(x, z, APRON):
+            return apron_block(x, z)
+        if d <= 4.0 and z > APRON[3]:
+            return road_block(x, z, d)
+        return yard_ground(x, z)
+    if d <= 4.0:
+        return road_block(x, z, d)
+    if d <= 5.6:
+        return "minecraft:gravel" if rnd(x, z, 14) < 0.4 else "minecraft:dirt:1" if rnd(x, z, 15) < 0.5 else "minecraft:grass"
+    return ground(x, z)
+
+
 def column(v, x, z, top):
     h = height(x, z)
     for y in range(min(h, TOP) - 3, h + 1):
@@ -149,16 +165,8 @@ def terrain():
     v = Vox()
     for x in range(LAND[0], LAND[2] + 1):
         for z in range(LAND[1], LAND[3] + 1):
-            if in_rect(x, z, FENCE):
-                continue
-            d = road_dist(x, z)
-            if d <= 4.0:
-                top = road_block(x, z, d)
-            elif d <= 5.6:
-                top = "minecraft:gravel" if rnd(x, z, 14) < 0.4 else "minecraft:dirt:1" if rnd(x, z, 15) < 0.5 else "minecraft:grass"
-            else:
-                top = ground(x, z)
-            column(v, x, z, top)
+            if not in_rect(x, z, FENCE):
+                column(v, x, z, top_block(x, z))
     v.flush("terrain", follow=True)
     stand()
 
@@ -171,15 +179,38 @@ def yard():
     v = Vox()
     for x in range(FENCE[0], FENCE[2] + 1):
         for z in range(FENCE[1], FENCE[3] + 1):
-            d = road_dist(x, z)
-            if in_rect(x, z, APRON):
-                top = apron_block(x, z)
-            elif d <= 4.0 and z > APRON[3]:
-                top = road_block(x, z, d)
-            else:
-                top = yard_ground(x, z)
-            column(v, x, z, top)
+            column(v, x, z, top_block(x, z))
     v.flush("yard")
+
+
+# What relay() takes off the ground before it lays it again: plants, puddles and bit models.
+LOOSE = ["minecraft:tallgrass", "minecraft:double_plant", "minecraft:deadbush", "minecraft:brown_mushroom", "minecraft:red_mushroom",
+         "minecraft:carpet", "minecraft:waterlily", "minecraft:water", "minecraft:flowing_water", "chiselsandbits:*"]
+
+
+def protected(x, z):
+    """Columns that hold the hangar, its back wall or the wing walls: the ground under them is never laid again."""
+    return in_rect(x, z, (250, 225, 269, 255)) or (z == 226 and 244 <= x <= 275)
+
+
+def relay(x1, z1, x2, z2, plants=True):
+    """Puts a box of the surface back as land.py made it, for a zone script that builds again from nothing: the top
+    ground block and the three below it, and (plants=True) what grows there. Before that it removes plants, water
+    and bit models from the ground level up to two blocks above it. Trees, stones and anything built of whole
+    blocks stay: clear those yourself. The box must not touch the hangar."""
+    cols = [(x, z) for x in range(x1, x2 + 1) for z in range(z1, z2 + 1)]
+    if any(protected(x, z) for x, z in cols):
+        raise ValueError("relay: the box %s touches the hangar or its walls" % ((x1, z1, x2, z2),))
+    hs = {c: height(*c) for c in cols}
+    lo, hi = min(hs.values()), max(hs.values())
+    call("replace_blocks", {"from": [x1, lo, z1], "to": [x2, hi + 2, z2], "map": {b: "minecraft:air" for b in LOOSE}})
+    v = Vox()
+    for (x, z), h in hs.items():
+        top = top_block(x, z)
+        column(v, x, z, top)
+        if plants:
+            plant(v, x, h, z, top)
+    v.flush("relay %d,%d..%d,%d" % (x1, z1, x2, z2))
 
 
 # ---------------------------------------------------------------- trees
@@ -339,39 +370,42 @@ def surface():
     return hm
 
 
+def plant(v, x, y, z, top):
+    """Puts into v what grows on one column (y = its top block, top = that block's id). The choice hangs on the
+    column's position alone, so a piece of ground gets the same plants every time it is laid."""
+    if not ("grass" in top or "dirt" in top) or in_rect(x, z, HANGAR) or in_rect(x, z, APRON):
+        return False
+    if rnd(x, z, 71) > (0.30 if in_rect(x, z, YARD) else 0.42):
+        return False
+    k = rnd(x, z, 72)
+    podzol = "podzol" in top or top.endswith("dirt:2")
+    if k < (0.60 if podzol else 0.30):
+        v.set(x, y + 1, z, "minecraft:tallgrass:2")
+    elif k < 0.74:
+        v.set(x, y + 1, z, "minecraft:tallgrass:1")
+    elif k < 0.84:
+        v.set(x, y + 1, z, "minecraft:double_plant:3")
+        v.set(x, y + 2, z, "minecraft:double_plant:10")
+    elif k < 0.92:
+        v.set(x, y + 1, z, "minecraft:double_plant:2")
+        v.set(x, y + 2, z, "minecraft:double_plant:10")
+    elif k < 0.95:
+        v.set(x, y + 1, z, "minecraft:deadbush")
+    elif k < 0.975:
+        v.set(x, y + 1, z, "minecraft:brown_mushroom")
+    elif k < 0.985:
+        v.set(x, y + 1, z, "minecraft:red_mushroom")
+    else:
+        v.set(x, y + 1, z, "minecraft:carpet:13")
+    return True
+
+
 def flora():
-    """Ferns, grass, mushrooms and dead bushes on the forest floor and in the yard. Only on bare earth and grass,
-    so it adds to what grows there already when it is run again."""
-    rg = rng("flora")
+    """Ferns, grass, mushrooms and dead bushes on the forest floor and in the yard, on bare earth and grass only."""
     v = Vox()
     n = 0
     for (x, z), (y, top) in sorted(surface().items()):
-        if not ("grass" in top or "dirt" in top) or in_rect(x, z, HANGAR) or in_rect(x, z, APRON):
-            continue
-        yard = in_rect(x, z, YARD)
-        if rg.random() > (0.30 if yard else 0.42):
-            continue
-        k = rg.random()
-        podzol = "podzol" in top
-        if k < (0.60 if podzol else 0.30):
-            v.set(x, y + 1, z, "minecraft:tallgrass:2")
-        elif k < 0.74:
-            v.set(x, y + 1, z, "minecraft:tallgrass:1")
-        elif k < 0.84:
-            v.set(x, y + 1, z, "minecraft:double_plant:3")
-            v.set(x, y + 2, z, "minecraft:double_plant:10")
-        elif k < 0.92:
-            v.set(x, y + 1, z, "minecraft:double_plant:2")
-            v.set(x, y + 2, z, "minecraft:double_plant:10")
-        elif k < 0.95:
-            v.set(x, y + 1, z, "minecraft:deadbush")
-        elif k < 0.975:
-            v.set(x, y + 1, z, "minecraft:brown_mushroom")
-        elif k < 0.985:
-            v.set(x, y + 1, z, "minecraft:red_mushroom")
-        else:
-            v.set(x, y + 1, z, "minecraft:carpet:13")
-        n += 1
+        n += plant(v, x, y, z, top)
     print("  %d plants" % n, flush=True)
     v.flush("flora", follow=True)
     stand()
