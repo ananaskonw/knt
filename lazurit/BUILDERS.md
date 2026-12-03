@@ -9,7 +9,7 @@ brief is `lazurit/briefs/<zone>.md`: what it must hold, where it lies, how it sh
 Tool output over about 2000 tokens is replaced by a summary and you lose the text. Read in the ranges given.
 
 1. Your brief, whole.
-2. `lazurit/CHECKPOINT.md` lines 27-59 (story, environment) and 138-221 (how to build, how to make it look built
+2. `lazurit/CHECKPOINT.md` lines 27-59 (story, environment) and 142-225 (how to build, how to make it look built
    by hand, effects, textures), 30 lines at a time.
 3. `/tmp/lz/detail_help.txt`, 121 lines, 30 at a time: the modelling language (shapes, materials, transforms).
    If the file is missing: `python3 map/tools/mcp.py detail_help | fold -s -w 150 > /tmp/lz/detail_help.txt`.
