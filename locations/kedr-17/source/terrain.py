@@ -45,7 +45,7 @@ def ground(w):
             if yardfloor:
                 t='loam' if rng.random()<.79 else rng.choice(['gravel','dirt','podzol'])
             if z>36 and rd<3.1+.36*sin(z*.9):
-                t=rng.choice(['concrete:7']*10+['stained_hardened_clay:7','stone:5','gravel'])
+                t='concrete:7' if rd<2.2 or rng.random()<.76 else rng.choice(['stained_hardened_clay:7','gravel'])
             elif z>36 and rd<4.3: t=rng.choice(['loam','gravel','podzol'])
             w.block(x,h,z,t)
             if bank>.8 and h<S-1 and x<15 and z>54: w.fill(x,h+1,z,x,S-1,z,'water')

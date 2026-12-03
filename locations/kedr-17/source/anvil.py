@@ -93,7 +93,11 @@ class World:
 
     def fill(self,x1,y1,z1,x2,y2,z2,m):
         """Inclusive block bounds. Architecture is laid down before the miniature work."""
-        self.blocks[y1:y2+1,z1-LOW:z2-LOW+1,x1-LOW:x2-LOW+1] = self.state(m)
+        target=self.blocks[y1:y2+1,z1-LOW:z2-LOW+1,x1-LOW:x2-LOW+1]
+        if self.micro and np.any(target==self.host):
+            for dy,dz,dx in np.argwhere(target==self.host):
+                self.micro.pop((x1+dx,y1+dy,z1+dz),None)
+        target[:] = self.state(m)
 
     def block(self,x,y,z,m):
         self.blocks[y,z-LOW,x-LOW] = self.state(m)
