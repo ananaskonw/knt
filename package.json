@@ -1,0 +1,36 @@
+{
+  "name": "mineflayer-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets an LLM agent join a Minecraft server as a Mineflayer bot and play in real time",
+  "bin": {
+    "mineflayer-mcp": "mineflayer-mcp/cli.js"
+  },
+  "files": [
+    "mineflayer-mcp/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node mineflayer-mcp/cli.js",
+    "test": "node mineflayer-mcp/test/selftest.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "mineflayer": "^4.39.0",
+    "mineflayer-pathfinder": "^2.4.5"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "minecraft",
+    "mineflayer",
+    "llm",
+    "agent",
+    "bot"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ananaskonw/knt.git"
+  }
+}

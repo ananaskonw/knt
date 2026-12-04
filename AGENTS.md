@@ -2,10 +2,11 @@
 
 MCP Bridge is a Minecraft 1.12.2 (Forge) mod that runs an MCP server inside the game. An AI agent connected to it can build, inspect, take screenshots, direct Blockbuster scenes and record video with Minema.
 
-This file has two parts:
+This file has three parts:
 
 - **Part 1** is for an agent that operates the game through the MCP tools.
 - **Part 2** is for an agent that works on the mod's source code.
+- **Part 3** covers the separate Mineflayer MCP server in `mineflayer-mcp/`.
 
 Part 1 was written from the mod's source and from the sources of Blockbuster, Aperture, Metamorph and Minema. The recipes that involve Aperture and the Blockbuster commands have not been run in a game.
 
@@ -372,3 +373,16 @@ Facts that shape those tools:
 - A stopped scene is dropped from Blockbuster's manager every tick. Never keep a `Scene` object between calls.
 - Actions run on the server only. Clients receive frames.
 - Blockbuster 2.7 has two serialization bugs of its own: `Frame.toNBT` writes `motionX` into all three motion keys, and `ItemUseBlockAction.toNBT` writes `hitX` into all three hit keys.
+
+---
+
+## Part 3. Mineflayer MCP (`mineflayer-mcp/`)
+
+A separate Node.js MCP server in the same repository. It does not use the mod: it joins any vanilla-protocol server as a Mineflayer bot that an agent plays through text tools. User documentation, install commands and the tool list are in `mineflayer-mcp/README.md`.
+
+- The npm package is defined by `package.json` in the repository root (so `npx github:ananaskonw/knt` works); the code is in `mineflayer-mcp/`. Node.js 22+, CommonJS, no build step.
+- `npm install`, then `npm test` (stdio smoke test, no Minecraft server needed). Run it with `node mineflayer-mcp/cli.js`, or `--http 3927` for the HTTP transport.
+- `src/session.js` owns the bot, the event log, the single running task and the reflexes. `src/actions.js` holds shared helpers. `src/tools/*.js` define the tools. `src/server.js` does the MCP wiring and argument checking.
+- A tool is `{ name, description, inputSchema, handler }`. The handler returns text and throws `ToolError` with a message that tells the model how to fix the call. Anything that walks or takes time goes through `session.runTask`, which also makes it cancellable.
+- In stdio mode stdout belongs to the protocol: log with `console.error` only.
+- Do not create directories named `bin`, `build`, `out`, `run` or `logs`: `.gitignore` excludes them for the mod.
